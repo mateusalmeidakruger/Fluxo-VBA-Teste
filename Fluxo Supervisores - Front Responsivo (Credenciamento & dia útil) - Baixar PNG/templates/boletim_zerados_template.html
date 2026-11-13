@@ -1,0 +1,187 @@
+{% include '_head_css_zerados.html' %}
+<body>
+
+<div class="page">
+
+  <!-- BANNER -->
+  <header class="banner">
+    <div class="banner-grid">
+      <div class="top">
+        <span class="tag">Indicações FVE · Almeida Kruger</span>
+        <span class="date">{{ mes_ref_nome }} · {{ ano_ref }}</span>
+      </div>
+      <div>
+        <h1>{{ titular_primeiro_nome }}<br><span class="light">{{ titular_resto_nome }}</span></h1>
+        <p class="epigraph">Da equipe, <b>{{ fmt_int(resumo.indicaram) }} de {{ fmt_int(resumo.total) }} consultores ativos</b> tiveram pelo menos 1 resultado (indicação nova ou conta aberta) em {{ mes_ref_nome_lower }}.</p>
+        <div class="meta-row">
+          <span>{{ papel_label }} {{ projeto }}</span>
+          {% if mostrar_upline %}<span>Coordenação {{ coordenador }}</span>{% endif %}
+          <span>{{ fmt_int(resumo.total) }} consultores ativos analisados</span>
+        </div>
+      </div>
+      <div class="totem-row">
+        <div class="totem equipe">
+          <div class="lbl">Equipe Ativa</div>
+          <div class="v num">{{ fmt_int(resumo.total) }}</div>
+          <div class="sub">consultores</div>
+        </div>
+        <div class="totem indicaram">
+          <div class="lbl">Executivos com Indicações</div>
+          <div class="v num">{{ fmt_int(resumo.indicaram) }}</div>
+          <div class="sub">{{ resumo.pct_indicaram }}% da equipe</div>
+        </div>
+        <div class="totem zerados">
+          <div class="lbl">Zerados de Indicação</div>
+          <div class="v num">{{ fmt_int(resumo.zerados) }}</div>
+          <div class="sub">{{ resumo.pct_zerados }}% da equipe</div>
+        </div>
+        <div class="totem zerados-ab">
+          <div class="lbl">Sem Conta Aberta</div>
+          <div class="v num">{{ fmt_int(resumo.zerados_aberta) }}</div>
+          <div class="sub"><span class="pct-destaque">{{ resumo.pct_zerados_aberta }}%</span> da equipe · nenhuma conta aberta no mês</div>
+        </div>
+      </div>
+    </div>
+    <div class="footnote">
+      <span class="dot"></span>
+      <span><b>Conta Aberta</b> conta pela Data de Última Atualização (reflete quando a conta abriu de fato, mesmo se indicada em outro mês); os demais status — Banco, AK, Web e Negada — contam pela Data de Indicação em {{ mes_ref_nome_lower }}/{{ ano_ref }}. Fonte: FVE AK + JGK</span>
+    </div>
+    <div class="footnote">
+      <span class="dot"></span>
+      <span>"Ativos" = <b>ativo, de férias ou em experiência</b> — desligado e licença não entram</span>
+    </div>
+    <div class="footnote">
+      <span class="dot"></span>
+      <span>O <b>Total</b> de cada pessoa é a soma desses status — por isso pode diferir do número de indicações feitas no mês, mas os percentuais sempre fecham em 100%.</span>
+    </div>
+
+    {% if selo %}
+    <div class="selo-block selo-andamento">
+      <div class="selo-medalha-wrap">
+        <svg class="selo-medalha" viewBox="0 0 200 200" width="120" height="120">
+          <circle cx="100" cy="100" r="72" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7"/>
+          <circle cx="100" cy="100" r="72" fill="none" stroke="#F6C244" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray="{{ selo.aro_circunferencia }}" stroke-dashoffset="{{ selo.aro_dashoffset }}" transform="rotate(-90 100 100)"/>
+          <circle cx="{{ selo.dot_x }}" cy="{{ selo.dot_y }}" r="6.4" fill="#FDE047"/>
+          <circle cx="100" cy="100" r="60" fill="#CBD5E1" stroke="#F8FAFC" stroke-width="2"/>
+          <text x="100" y="93" font-size="34" font-weight="800" fill="#1E293B" text-anchor="middle" letter-spacing="-1">{{ selo.ok }}<tspan fill="#64748B" font-size="21">/{{ selo.total }}</tspan></text>
+          <text x="100" y="118" font-size="9.4" font-weight="700" fill="#475569" text-anchor="middle" letter-spacing="1.4">CONTA ABERTA</text>
+        </svg>
+      </div>
+      <div class="selo-txt">
+        <span class="selo-titulo">{{ selo.titulo }}</span>
+        <span class="selo-sub">{{ selo.subtitulo }}</span>
+      </div>
+    </div>
+    <div class="selo-regra-nota">
+      <span class="selo-regra-icone">🎯</span>
+      <span>{{ selo.nota_elegibilidade|safe }}</span>
+    </div>
+    {% endif %}
+  </header>
+
+  <!-- SUA EQUIPE -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title"><span class="swatch"></span>{{ 'Sua Equipe' if nivel != 'empresa' else 'Visão ' + projeto }}</div>
+      <div class="sec-meta">Detalhe por {{ linha_label_lower }}</div>
+    </div>
+
+    {% if nivel == 'supervisor' %}
+    <div class="nota-tabela">Consultores ordenados por <b>Conta Aberta</b> (maior → menor); em caso de empate, o rank se repete. Linhas com <b>Total 0</b> aparecem com fundo destacado. As colunas de status mostram a proporção em relação ao total de cada pessoa.</div>
+    {% else %}
+    <div class="nota-tabela">Cada linha resume a equipe de consultores daquele {{ linha_label_lower }} — não é 1 pessoa, é o time todo, ordenada por <b>Conta Aberta</b> (maior → menor; empates repetem o rank). A coluna <b>Zerados</b> mostra quantos consultores ativos daquele time ficaram com Total 0 em {{ mes_ref_nome_lower }} (nem indicação nova, nem conta aberta).</div>
+    {% endif %}
+    <div class="status-cards">
+      <div class="s-card card-total">
+        <div class="s-lbl">Total do Mês</div>
+        <div class="s-val num">{{ fmt_int(resumo.total_indicacoes) }}</div>
+        <div class="s-pct num">100%</div>
+      </div>
+      <div class="s-card card-aberta">
+        <div class="s-lbl">Conta Aberta</div>
+        <div class="s-val num">{{ fmt_int(resumo.total_aberta) }}</div>
+        <div class="s-pct num">{{ resumo.pct_aberta }}%</div>
+      </div>
+      <div class="s-card card-banco">
+        <div class="s-lbl">Responsabilidade Banco</div>
+        <div class="s-val num">{{ fmt_int(resumo.total_banco) }}</div>
+        <div class="s-pct num">{{ resumo.pct_banco }}%</div>
+      </div>
+      <div class="s-card card-ak">
+        <div class="s-lbl">Responsabilidade AK</div>
+        <div class="s-val num">{{ fmt_int(resumo.total_ak) }}</div>
+        <div class="s-pct num">{{ resumo.pct_ak }}%</div>
+      </div>
+      <div class="s-card card-web">
+        <div class="s-lbl">Abertura Web</div>
+        <div class="s-val num">{{ fmt_int(resumo.total_web) }}</div>
+        <div class="s-pct num">{{ resumo.pct_web }}%</div>
+      </div>
+      <div class="s-card card-negada">
+        <div class="s-lbl">Derivada / Negada</div>
+        <div class="s-val num">{{ fmt_int(resumo.total_negada) }}</div>
+        <div class="s-pct num">{{ resumo.pct_negada }}%</div>
+      </div>
+    </div>
+    <div class="status-legenda">
+      <span class="sl-item"><span class="sl-dot dot-aberta"></span><b>Conta Aberta</b> — Conta Aberta</span>
+      <span class="sl-item"><span class="sl-dot dot-banco"></span><b>Responsabilidade Banco</b> — Aguardando Liberação · Em Análise</span>
+      <span class="sl-item"><span class="sl-dot dot-ak"></span><b>Responsabilidade AK</b> — Conta Devolvida · Devolução · Etapa Cliente</span>
+      <span class="sl-item"><span class="sl-dot dot-web"></span><b>Abertura Web</b> — Demais status em processo de abertura</span>
+      <span class="sl-item"><span class="sl-dot dot-negada"></span><b>Derivada / Negada</b> — Conta Derivada · Negada · Direcionada para Agência</span>
+    </div>
+
+    <div class="table-block">
+      <div class="table-h">
+        <div class="tt"><span class="tt-tag">Indicações</span>{{ mes_ref_nome }} {{ ano_ref }}</div>
+        <div class="tt-cnt">
+          {{ linha_total }} {{ linha_label_lower }}(es) · {{ fmt_int(resumo.zerados) }} zerado(s)
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            {% if nivel == 'supervisor' %}
+            <tr>
+              <th class="l">{{ linha_label }}</th>
+              <th>Indicações</th>
+              <th>Conta Aberta</th>
+              <th>Responsabilidade Banco</th>
+              <th>Responsabilidade AK</th>
+              <th>Abertura Web</th>
+              <th>Derivada / Negada</th>
+            </tr>
+            {% else %}
+            <tr>
+              <th class="l">{{ linha_label }}</th>
+              <th>Indicaram</th>
+              <th>Zerados</th>
+              <th>% Zerados</th>
+              <th>Indicações</th>
+              <th>Conta Aberta</th>
+              <th>Responsabilidade Banco</th>
+              <th>Responsabilidade AK</th>
+              <th>Abertura Web</th>
+              <th>Derivada / Negada</th>
+            </tr>
+            {% endif %}
+          </thead>
+          <tbody>
+            {{ rows_html|safe }}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="row">
+      <span class="ak">Almeida <em>Kruger</em></span>
+      <span>Indicações FVE · gerado em {{ data_geracao }} · Confidencial</span>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

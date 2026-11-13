@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluxos Comerciais</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --crust:    #11111b;
+    --mantle:   #181825;
+    --base:     #1e1e2e;
+    --surface0: #313244;
+    --surface1: #45475a;
+    --surface2: #585b70;
+    --overlay0: #6c7086;
+    --overlay1: #7f849c;
+    --subtext0: #a6adc8;
+    --text:     #cdd6f4;
+    --blue:     #89b4fa;
+    --green:    #a6e3a1;
+    --red:      #f38ba8;
+    --yellow:   #f9e2af;
+    --mauve:    #cba6f7;
+    --teal:     #94e2d5;
+    --peach:    #fab387;
+    --lavender: #b4befe;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    background: var(--crust);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  .bg-glow {
+    position: fixed;
+    top: -40%;
+    left: -20%;
+    width: 80vw;
+    height: 80vw;
+    background: radial-gradient(circle, rgba(137,180,250,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .bg-glow-2 {
+    position: fixed;
+    bottom: -30%;
+    right: -20%;
+    width: 60vw;
+    height: 60vw;
+    background: radial-gradient(circle, rgba(203,166,247,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 900px;
+    padding: 32px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ────────────────────────────────── */
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .periodo {
+    font-size: 0.85rem;
+    color: var(--overlay1);
+    font-weight: 500;
+    margin-bottom: 14px;
+  }
+
+  .status-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    background: var(--surface0);
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--subtext0);
+    transition: all 0.3s;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--overlay0);
+    transition: background 0.3s;
+  }
+  .status-dot.rodando {
+    background: var(--blue);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  .status-dot.concluido { background: var(--green); }
+  .status-dot.erro      { background: var(--red); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.5; transform: scale(1.4); }
+  }
+
+  /* ── TIMER ─────────────────────────────────── */
+  .timer {
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 0.78rem;
+    color: var(--overlay1);
+    margin-left: 6px;
+    min-width: 42px;
+    display: none;
+  }
+  .timer.visible { display: inline; }
+
+  /* ── FLOW CARDS ────────────────────────────── */
+  .flow-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .flow-card {
+    padding: 6px 14px;
+    background: var(--surface0);
+    border: 1px solid var(--surface1);
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--subtext0);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .flow-card:hover {
+    background: var(--surface1);
+    color: var(--text);
+    border-color: var(--surface2);
+  }
+  .flow-card.selected {
+    background: rgba(137,180,250,0.1);
+    border-color: rgba(137,180,250,0.3);
+    color: var(--blue);
+  }
+  .flow-card .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--surface2);
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+  .flow-card.fc-rodando .dot {
+    background: var(--blue);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  .flow-card.fc-concluido .dot { background: var(--green); }
+  .flow-card.fc-erro .dot      { background: var(--red); }
+
+  /* ── CONTROLS ──────────────────────────────── */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .select-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+  }
+  .select-wrap select {
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 10px 38px 10px 14px;
+    background: var(--surface0);
+    border: 1px solid var(--surface1);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .select-wrap select:focus { border-color: var(--blue); }
+  .select-wrap::after {
+    content: '';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid var(--overlay0);
+    pointer-events: none;
+  }
+
+  .btn {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-run {
+    background: linear-gradient(135deg, #89b4fa, #74c7ec);
+    color: var(--crust);
+  }
+  .btn-run:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-run:disabled {
+    background: var(--surface1);
+    color: var(--overlay0);
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+  }
+
+  .btn-stop {
+    background: var(--surface0);
+    color: var(--red);
+    border: 1px solid var(--surface1);
+  }
+  .btn-stop:hover { background: rgba(243,139,168,0.12); border-color: rgba(243,139,168,0.3); }
+  .btn-stop:disabled {
+    color: var(--overlay0);
+    border-color: var(--surface1);
+    cursor: not-allowed;
+    background: var(--surface0);
+  }
+
+  .btn-limpar {
+    background: var(--surface0);
+    color: var(--peach);
+    border: 1px solid var(--surface1);
+  }
+  .btn-limpar:hover { background: rgba(250,179,135,0.12); border-color: rgba(250,179,135,0.3); }
+  .btn-limpar:disabled {
+    color: var(--overlay0);
+    border-color: var(--surface1);
+    cursor: not-allowed;
+    background: var(--surface0);
+  }
+
+  /* ── LOG TERMINAL ──────────────────────────── */
+  .log-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 350px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--mantle);
+    border: 1px solid var(--surface0);
+  }
+
+  .log-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 16px;
+    background: var(--base);
+    border-bottom: 1px solid var(--surface0);
+  }
+  .log-header .circle {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .log-header .c1 { background: #f38ba8; }
+  .log-header .c2 { background: #f9e2af; }
+  .log-header .c3 { background: #a6e3a1; }
+  .log-header span {
+    margin-left: 8px;
+    font-size: 0.75rem;
+    color: var(--overlay0);
+    font-weight: 500;
+  }
+
+  #log {
+    padding: 14px 16px;
+    height: calc(100vh - 380px);
+    min-height: 280px;
+    overflow-y: auto;
+    font-family: 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    scroll-behavior: smooth;
+  }
+
+  #log::-webkit-scrollbar       { width: 6px; }
+  #log::-webkit-scrollbar-track { background: transparent; }
+  #log::-webkit-scrollbar-thumb {
+    background: var(--surface1);
+    border-radius: 3px;
+  }
+  #log::-webkit-scrollbar-thumb:hover { background: var(--surface2); }
+
+  .log-line {
+    padding: 1px 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .log-line.ok        { color: var(--green); }
+  .log-line.erro      { color: var(--red); }
+  .log-line.aviso     { color: var(--yellow); }
+  .log-line.info      { color: var(--blue); }
+  .log-line.resumo    { color: var(--mauve); font-weight: 600; }
+  .log-line.separador { color: var(--surface1); }
+  .log-line.normal    { color: var(--subtext0); }
+
+  .log-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--surface2);
+    gap: 10px;
+  }
+  .log-empty svg {
+    width: 48px;
+    height: 48px;
+    opacity: 0.4;
+  }
+  .log-empty p {
+    font-size: 0.85rem;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .scroll-btn {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--surface0);
+    border: 1px solid var(--surface1);
+    color: var(--text);
+    font-size: 1rem;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 5;
+  }
+  .scroll-btn:hover { background: var(--surface1); }
+  .scroll-btn.visible { display: flex; }
+
+  /* ── CONFIRM BAR (inline no terminal) ────── */
+  .confirm-bar {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--base);
+    border-top: 1px solid var(--surface1);
+    font-size: 0.82rem;
+    color: var(--yellow);
+    font-weight: 500;
+  }
+  .confirm-bar.visible { display: flex; }
+  .confirm-bar .confirm-label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .confirm-bar .btn {
+    padding: 7px 16px;
+    font-size: 0.8rem;
+  }
+
+  .btn-confirm {
+    background: linear-gradient(135deg, #a6e3a1, #94e2d5);
+    color: var(--crust);
+  }
+  .btn-confirm:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+  .btn-cancel {
+    background: var(--surface0);
+    color: var(--red);
+    border: 1px solid var(--surface1);
+  }
+  .btn-cancel:hover { background: rgba(243,139,168,0.12); border-color: rgba(243,139,168,0.3); }
+
+  /* ── FOOTER ────────────────────────────────── */
+  footer {
+    text-align: center;
+    padding: 16px 0 12px;
+    font-size: 0.72rem;
+    color: var(--surface2);
+  }
+
+  /* ── RESPONSIVE ────────────────────────────── */
+  @media (max-width: 600px) {
+    .app { padding: 20px 12px 12px; }
+    header h1 { font-size: 1.3rem; }
+    .controls { flex-direction: column; }
+    .select-wrap { min-width: unset; width: 100%; }
+    .btn { width: 100%; justify-content: center; }
+    #log { height: calc(100vh - 440px); font-size: 0.76rem; }
+    .flow-card { font-size: 0.72rem; padding: 5px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="bg-glow-2"></div>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <h1>Automacao de Fluxos Comerciais</h1>
+    <p class="periodo">{{ mes }} / {{ ano }}</p>
+    <div class="status-bar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Aguardando execucao...</span>
+      <span class="timer" id="timer">00:00</span>
+    </div>
+  </header>
+
+  <!-- FLOW CARDS -->
+  <div class="flow-cards" id="flowCards">
+    {% for f in fluxos %}
+    <div class="flow-card selected" data-index="{{ loop.index0 }}" onclick="toggleCard(this)">
+      <span class="dot"></span>
+      {{ f.nome }}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="select-wrap">
+      <select id="fluxoSelect" onchange="onSelectChange()">
+        <option value="todos" selected>Todos os fluxos</option>
+        {% for f in fluxos %}
+        <option value="{{ loop.index0 }}">{{ f.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-run" id="btnRodar" onclick="iniciar()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Rodar
+    </button>
+    <button class="btn btn-stop" id="btnParar" onclick="parar()" disabled>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+      Parar
+    </button>
+    <button class="btn btn-limpar" id="btnLimpar" onclick="limparGerados()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      Limpar
+    </button>
+  </div>
+
+  <!-- LOG -->
+  <div class="log-wrap">
+    <div class="log-header">
+      <span class="circle c1"></span>
+      <span class="circle c2"></span>
+      <span class="circle c3"></span>
+      <span>Terminal</span>
+    </div>
+    <div id="log">
+      <div class="log-empty" id="logEmpty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+          <polyline points="13 2 13 9 20 9"/>
+        </svg>
+        <p>Selecione os fluxos e clique em Rodar</p>
+      </div>
+    </div>
+    <button class="scroll-btn" id="scrollBtn" onclick="scrollToBottom()">&#8595;</button>
+    <div class="confirm-bar" id="confirmBar">
+      <span class="confirm-label">&#9888; Confirmar substituicao dos arquivos?</span>
+      <button class="btn btn-confirm" onclick="confirmar()">Confirmar</button>
+      <button class="btn btn-cancel" onclick="cancelarSub()">Cancelar</button>
+    </div>
+  </div>
+
+  <footer>Almeida Kruger &mdash; Automacao Comercial</footer>
+</div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+const socket = io();
+
+const logEl       = document.getElementById('log');
+const logEmpty    = document.getElementById('logEmpty');
+const statusDot   = document.getElementById('statusDot');
+const statusText  = document.getElementById('statusText');
+const timerEl     = document.getElementById('timer');
+const btnRodar    = document.getElementById('btnRodar');
+const btnParar    = document.getElementById('btnParar');
+const scrollBtn   = document.getElementById('scrollBtn');
+const confirmBar  = document.getElementById('confirmBar');
+const fluxoSelect = document.getElementById('fluxoSelect');
+const flowCards   = document.querySelectorAll('.flow-card');
+
+let startTime = null;
+let timerInterval = null;
+
+/* ── LOG ─────────────────────────────────── */
+
+function addLog(msg, tag) {
+  if (logEmpty.style.display !== 'none') logEmpty.style.display = 'none';
+
+  const isNearBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 60;
+  const line = document.createElement('div');
+  line.className = 'log-line ' + (tag || 'normal');
+  line.textContent = msg;
+  logEl.appendChild(line);
+
+  if (isNearBottom) logEl.scrollTop = logEl.scrollHeight;
+}
+
+function clearLog() {
+  while (logEl.firstChild && logEl.firstChild !== logEmpty) {
+    logEl.removeChild(logEl.firstChild);
+  }
+  const lines = logEl.querySelectorAll('.log-line');
+  lines.forEach(l => l.remove());
+  logEmpty.style.display = 'flex';
+}
+
+logEl.addEventListener('scroll', () => {
+  const far = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight > 80;
+  scrollBtn.classList.toggle('visible', far);
+});
+
+function scrollToBottom() {
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* ── STATUS ──────────────────────────────── */
+
+function setStatus(msg, cor) {
+  statusText.textContent = msg;
+  statusText.style.color = cor || '';
+}
+
+function setDotState(state) {
+  statusDot.className = 'status-dot ' + state;
+}
+
+/* ── TIMER ───────────────────────────────── */
+
+function startTimer() {
+  startTime = Date.now();
+  timerEl.classList.add('visible');
+  updateTimer();
+  timerInterval = setInterval(updateTimer, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+}
+
+function updateTimer() {
+  if (!startTime) return;
+  const s = Math.floor((Date.now() - startTime) / 1000);
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  timerEl.textContent = String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+/* ── FLOW CARDS ──────────────────────────── */
+
+function toggleCard(el) {
+  const idx = el.dataset.index;
+  const sel = fluxoSelect;
+
+  if (el.classList.contains('selected') && sel.value === idx) {
+    el.classList.remove('selected');
+    sel.value = 'todos';
+    flowCards.forEach(c => c.classList.add('selected'));
+    return;
+  }
+
+  flowCards.forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  sel.value = idx;
+}
+
+function onSelectChange() {
+  const val = fluxoSelect.value;
+  flowCards.forEach(c => {
+    if (val === 'todos') {
+      c.classList.add('selected');
+    } else {
+      c.classList.toggle('selected', c.dataset.index === val);
+    }
+  });
+}
+
+function resetCardStates() {
+  flowCards.forEach(c => {
+    c.classList.remove('fc-rodando', 'fc-concluido', 'fc-erro');
+  });
+}
+
+/* ── ACTIONS ─────────────────────────────── */
+
+function iniciar() {
+  const val = fluxoSelect.value;
+  clearLog();
+  resetCardStates();
+  socket.emit('iniciar', { fluxo: val });
+}
+
+function parar() {
+  socket.emit('parar');
+  btnParar.disabled = true;
+  setStatus('Cancelando...', 'var(--yellow)');
+}
+
+function limparGerados() {
+  socket.emit('limpar_gerados');
+}
+
+function confirmar() {
+  confirmBar.classList.remove('visible');
+  socket.emit('confirmar');
+}
+
+function cancelarSub() {
+  confirmBar.classList.remove('visible');
+  socket.emit('cancelar_sub');
+}
+
+/* ── SOCKET EVENTS ───────────────────────── */
+
+socket.on('log', data => addLog(data.msg, data.tag));
+
+socket.on('status', data => setStatus(data.msg, data.cor));
+
+socket.on('execucao_iniciada', () => {
+  btnRodar.disabled = true;
+  btnParar.disabled = false;
+  document.getElementById('btnLimpar').disabled = true;
+  setDotState('rodando');
+  startTimer();
+});
+
+socket.on('execucao_finalizada', () => {
+  btnRodar.disabled = false;
+  btnParar.disabled = true;
+  document.getElementById('btnLimpar').disabled = false;
+  stopTimer();
+
+  const hasError = statusText.textContent.includes('cancelad') || statusText.textContent.includes('/');
+  setDotState(hasError ? 'erro' : 'concluido');
+});
+
+socket.on('fluxo_progresso', data => {
+  const card = document.querySelector(`.flow-card[data-index="${data.indice}"]`);
+  if (!card) return;
+  card.classList.remove('fc-rodando', 'fc-concluido', 'fc-erro');
+  card.classList.add('fc-' + data.status);
+});
+
+socket.on('mostrar_confirmacao', () => {
+  confirmBar.classList.add('visible');
+  scrollToBottom();
+});
+</script>
+</body>
+</html>

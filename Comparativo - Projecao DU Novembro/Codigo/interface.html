@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de Dashboards · Almeida Kruger</title>
+<style>
+:root{--ink:#1f2733;--mut:#6b7684;--line:#e6e9ef;--bg:#f4f6f9;--card:#fff;
+      --green:#1a7f4b;--red:#c0392b;--blue:#2b6cb0;--amber:#d99404}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+     -webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px}
+
+.header{text-align:center;margin-bottom:36px}
+.header h1{font-size:26px;letter-spacing:-.5px;margin-bottom:6px}
+.header p{color:var(--mut);font-size:14px}
+
+.grid{display:grid;grid-template-columns:1fr;gap:24px;max-width:420px;width:100%}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 28px 24px;
+      box-shadow:0 1px 3px rgba(20,30,50,.04);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+.card.comp::before{background:linear-gradient(90deg,var(--green),#059669)}
+
+.card-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+           font-size:22px;margin-bottom:16px;flex-shrink:0}
+.comp .card-icon{background:#e6f4ec;color:var(--green)}
+
+.card h2{font-size:18px;margin-bottom:4px;letter-spacing:-.2px}
+.card .sub{color:var(--mut);font-size:13px;line-height:1.5;margin-bottom:18px}
+.card .meses{display:inline-block;background:#eef2f7;color:#42506b;font-size:12px;font-weight:600;
+             padding:3px 10px;border-radius:20px;margin-bottom:16px}
+
+.mes-sel{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.mes-sel label{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.mes-sel select{border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:14px;
+                color:var(--ink);background:#fff;font-family:inherit;cursor:pointer;transition:border-color .15s}
+.mes-sel select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,108,176,.12)}
+.mes-sel .vs{color:var(--mut);font-size:13px;font-weight:600}
+
+/* Campos de data */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;
+             letter-spacing:.4px;margin-bottom:5px}
+.field input{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px;
+             color:var(--ink);background:#fff;font-family:inherit;transition:border-color .15s}
+.field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,108,176,.12)}
+
+.fields-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Botões */
+.btn-row{display:flex;gap:10px;margin-top:auto}
+.btn{flex:1;border:none;border-radius:10px;padding:12px 20px;font-size:15px;font-weight:700;
+     cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.comp-btn{background:#1a7f4b;color:#fff}
+.btn.comp-btn:hover:not(:disabled){background:#156940}
+.btn.del-btn{background:#fff;color:var(--red);border:1.5px solid var(--red);flex:0 0 auto;padding:12px 16px;font-size:13px}
+.btn.del-btn:hover:not(:disabled){background:#fef2f2}
+
+/* Spinner */
+.spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;
+         border-radius:50%;animation:spin .6s linear infinite;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Status */
+.status{max-width:420px;width:100%;margin-top:24px}
+.status-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;
+            font-size:13px;line-height:1.6;color:#4b5563;display:none;position:relative;border-left:4px solid var(--line)}
+.status-box.ok{border-left-color:var(--green);background:#f0fdf4}
+.status-box.err{border-left-color:var(--red);background:#fef2f2}
+.status-box.running{border-left-color:var(--amber);background:#fffbeb}
+.status-box .st-title{font-weight:700;font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.status-box .st-title .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-box.ok .dot{background:var(--green)}.status-box.err .dot{background:var(--red)}.status-box.running .dot{background:var(--amber)}
+.status-box pre{margin:6px 0 0;white-space:pre-wrap;font-family:'Cascadia Code','Fira Code',monospace;font-size:12px;color:#64748b}
+
+.footer{margin-top:40px;text-align:center;font-size:11px;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Gerador de Dashboards</h1>
+  <p>Almeida Kruger · gere o dashboard e acompanhe o status</p>
+</div>
+
+<div class="grid">
+
+  <!-- Card Comparativo -->
+  <div class="card comp">
+    <div class="card-icon">📈</div>
+    <h2>Comparativo</h2>
+    <div class="mes-sel">
+      <label>Mês</label>
+      <select id="sel-mes" onchange="atualizarVs()">
+        <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+        <option value="3">Março</option><option value="4">Abril</option>
+        <option value="5">Maio</option><option value="6">Junho</option>
+        <option value="7">Julho</option><option value="8">Agosto</option>
+        <option value="9">Setembro</option><option value="10">Outubro</option>
+        <option value="11">Novembro</option><option value="12">Dezembro</option>
+      </select>
+      <span class="vs">× <span id="mes-ant">—</span></span>
+    </div>
+    <p class="sub">Indicações, contas abertas (FVE), credenciamento e gatilho. Cortes automáticos — pega a data mais recente de cada métrica. Credenciamento aparece só quando há dados no mês.</p>
+    <div class="btn-row">
+      <button class="btn comp-btn" id="btn-comp" onclick="gerarComparativo()">
+        <span class="spinner" id="spin-comp"></span>
+        Gerar Comparativo
+      </button>
+      <button class="btn del-btn" id="del-comp" onclick="apagarComparativo()">Apagar</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="status">
+  <div class="status-box" id="status">
+    <div class="st-title"><span class="dot"></span><span id="st-title-txt"></span></div>
+    <pre id="st-detail"></pre>
+  </div>
+</div>
+
+<div class="footer">Servidor local · os arquivos são gerados em Saida/</div>
+
+<script>
+const MES_NOMES = ['','janeiro','fevereiro','março','abril','maio','junho',
+                   'julho','agosto','setembro','outubro','novembro','dezembro'];
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+function atualizarVs() {
+  const m = parseInt(document.getElementById('sel-mes').value);
+  const ant = ((m - 2 + 12) % 12) + 1;
+  document.getElementById('mes-ant').textContent = cap(MES_NOMES[ant]);
+}
+
+async function carregarConfig() {
+  try {
+    const r = await fetch('/config');
+    const cfg = await r.json();
+    document.getElementById('sel-mes').value = cfg.comparativo.mes_atual;
+    atualizarVs();
+  } catch(e) {
+    console.error('Erro ao carregar config:', e);
+  }
+}
+carregarConfig();
+
+function mostrarStatus(tipo, titulo, detalhe) {
+  const box = document.getElementById('status');
+  box.className = 'status-box ' + tipo;
+  box.style.display = 'block';
+  document.getElementById('st-title-txt').textContent = titulo;
+  document.getElementById('st-detail').textContent = detalhe || '';
+  box.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+
+function setLoading(btnId, spinId, loading) {
+  const btn = document.getElementById(btnId);
+  const spin = document.getElementById(spinId);
+  btn.disabled = loading;
+  spin.style.display = loading ? 'inline-block' : 'none';
+}
+
+async function gerarComparativo() {
+  setLoading('btn-comp', 'spin-comp', true);
+  const mes = document.getElementById('sel-mes').value;
+  mostrarStatus('running', 'Gerando Comparativo...', `Mês: ${cap(MES_NOMES[mes])} — calculando datas de corte e processando dados FVE + Produção...`);
+  try {
+    const r = await fetch('/gerar-comparativo', {method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({mes: parseInt(mes)})});
+    const data = await r.json();
+    if (data.ok) {
+      mostrarStatus('ok', 'Comparativo gerado com sucesso', data.mensagem);
+    } else {
+      mostrarStatus('err', 'Erro ao gerar Comparativo', data.erro);
+    }
+  } catch(e) {
+    mostrarStatus('err', 'Erro de conexão', e.message);
+  }
+  setLoading('btn-comp', 'spin-comp', false);
+}
+
+async function apagarComparativo() {
+  if (!confirm('Apagar o Comparativo e o resumo JSON da pasta Saida?')) return;
+  mostrarStatus('running', 'Apagando Comparativo...', '');
+  try {
+    const r = await fetch('/apagar-comparativo', {method: 'POST'});
+    const data = await r.json();
+    if (data.ok) {
+      mostrarStatus('ok', 'Arquivos do Comparativo apagados', data.mensagem);
+    } else {
+      mostrarStatus('err', 'Erro ao apagar', data.erro);
+    }
+  } catch(e) {
+    mostrarStatus('err', 'Erro de conexão', e.message);
+  }
+}
+</script>
+
+</body>
+</html>

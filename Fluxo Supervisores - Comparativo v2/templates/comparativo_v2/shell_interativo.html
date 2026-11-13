@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ titulo }}</title>
+<style>
+{{ css_boletim|safe }}
+{% include 'comparativo_v2/_shell_estilo.html' %}
+</style>
+{% include 'comparativo_v2/_interacao.html' %}
+</head>
+<body>
+
+<div class="v2-shell-topo">
+  <div class="v2-shell-topo-in">
+    <div class="shell-tabs" role="tablist" aria-label="Visões do comparativo">
+      <button type="button" class="shell-tab active" role="tab" aria-selected="true" data-tab="geral">Geral</button>
+      <button type="button" class="shell-tab" role="tab" aria-selected="false" data-tab="supervisor">Por Supervisor</button>
+      {% if mostrar_aba_consultor %}
+      <button type="button" class="shell-tab" role="tab" aria-selected="false" data-tab="consultor">Por Consultor</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="shell-filtros v2-shell-filtros" data-tab-filtros="supervisor" hidden>
+  <label class="v2-campo"><span class="v2-campo-rotulo">Supervisor</span>
+    <select id="sel-sup-panel">{{ select_supervisor_html|safe }}</select>
+  </label>
+  {% if filtro_classificacao %}
+  <label class="v2-campo"><span class="v2-campo-rotulo">Classificação</span>
+    <select id="sel-classificacao-panel">{{ select_classificacao_html|safe }}</select>
+  </label>
+  {% endif %}
+</div>
+{% if mostrar_aba_consultor %}
+<div class="shell-filtros v2-shell-filtros" data-tab-filtros="consultor" hidden>
+  {% if filtro_coordenador %}
+  <label class="v2-campo"><span class="v2-campo-rotulo">Coordenador</span>
+    <select id="sel-coord-cons">{{ select_coord_consultor_html|safe }}</select>
+  </label>
+  {% endif %}
+  <label class="v2-campo"><span class="v2-campo-rotulo">Supervisor</span>
+    <select id="sel-sup-cons">{{ select_sup_consultor_html|safe }}</select>
+  </label>
+</div>
+{% endif %}
+
+<div class="shell-panel" data-panel="geral">
+{{ geral_html|safe }}
+</div>
+
+<div class="shell-panel" data-panel="supervisor" hidden>
+{{ paineis_supervisor_html|safe }}
+</div>
+
+{% if mostrar_aba_consultor %}
+<div class="shell-panel" data-panel="consultor" hidden>
+  <p class="shell-nota">Todo mundo da equipe, numa lista só — use os filtros acima para restringir.</p>
+  {{ tabelas_consultor_html|safe }}
+</div>
+{% endif %}
+
+<script>
+/* Lógica de abas/filtros copiada de templates/interativo_shell.html (v1).
+   Cada painel de supervisor é a página v2 inteira daquele supervisor (com o
+   próprio "Ordenar por", ver _interacao.html). */
+function initShell(){
+  var tabButtons = document.querySelectorAll('.shell-tab');
+  var panels = document.querySelectorAll('.shell-panel');
+  var filtros = document.querySelectorAll('.shell-filtros');
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tab = btn.getAttribute('data-tab');
+      tabButtons.forEach(function(b){
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+      });
+      panels.forEach(function(p){ p.hidden = p.getAttribute('data-panel') !== tab; });
+      filtros.forEach(function(f){ f.hidden = f.getAttribute('data-tab-filtros') !== tab; });
+    });
+  });
+
+  // a aba Por Consultor reaproveita a cara da lista do v2 (tabela/cartões)
+  document.querySelectorAll('table.tabela-consultor').forEach(function(t){
+    t.classList.add('v2-tabela');
+    if (t.parentNode.classList.contains('tbl-wrap')) t.parentNode.classList.add('v2-tabela-wrap');
+  });
+
+  var selSupPanel = document.getElementById('sel-sup-panel');
+  var selClassificacaoPanel = document.getElementById('sel-classificacao-panel');
+  var selCoordCons = document.getElementById('sel-coord-cons');
+  var selSupCons = document.getElementById('sel-sup-cons');
+  var supPanels = document.querySelectorAll('.sup-panel');
+  var linhasClassificacao = document.querySelectorAll('.sup-panel tr[data-classificacao]');
+  var linhasCons = document.querySelectorAll('.tabela-consultor tbody tr');
+
+  function mostrarPainelSupervisor(nome){
+    supPanels.forEach(function(p){ p.hidden = p.getAttribute('data-sup') !== nome; });
+  }
+
+  function aplicarFiltroClassificacao(){
+    if (!selClassificacaoPanel) return;
+    var valor = selClassificacaoPanel.value;
+    linhasClassificacao.forEach(function(tr){
+      tr.hidden = (valor !== 'Todos') && (tr.getAttribute('data-classificacao') !== valor);
+    });
+  }
+
+  function aplicarFiltroConsultor(){
+    var coord = selCoordCons ? selCoordCons.value : 'Todos';
+    var sup = selSupCons ? selSupCons.value : 'Todos';
+    linhasCons.forEach(function(tr){
+      var okCoord = (coord === 'Todos') || (tr.getAttribute('data-coord') === coord);
+      var okSup = (sup === 'Todos') || (tr.getAttribute('data-sup') === sup);
+      tr.hidden = !(okCoord && okSup);
+    });
+    document.querySelectorAll('table.tabela-consultor').forEach(function(t){ V2.ordena(t); });
+  }
+
+  // Filtro de supervisor é o mesmo conceito nas 2 abas — trocar num lado
+  // reflete no outro ("Todos" só existe na aba Por Consultor).
+  if (selSupPanel) {
+    selSupPanel.addEventListener('change', function(){
+      mostrarPainelSupervisor(selSupPanel.value);
+      if (selSupCons) { selSupCons.value = selSupPanel.value; aplicarFiltroConsultor(); }
+    });
+  }
+  if (selSupCons) {
+    selSupCons.addEventListener('change', function(){
+      if (selSupCons.value !== 'Todos' && selSupPanel) {
+        selSupPanel.value = selSupCons.value;
+        mostrarPainelSupervisor(selSupCons.value);
+      }
+      aplicarFiltroConsultor();
+    });
+  }
+  if (selCoordCons) selCoordCons.addEventListener('change', aplicarFiltroConsultor);
+  if (selClassificacaoPanel) selClassificacaoPanel.addEventListener('change', aplicarFiltroClassificacao);
+  if (linhasCons.length) aplicarFiltroConsultor();
+}
+document.addEventListener('DOMContentLoaded', initShell);
+</script>
+
+</body>
+</html>

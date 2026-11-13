@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Central AK</title>
+<link rel="icon" href="{{ url_for('static', filename='logo-ak.svg') }}">
+<style>
+  :root {
+    --fundo: #f4f5f7; --cartao: #ffffff; --borda: #dfe1e6; --texto: #1d2433; --suave: #5e6778;
+    --ok: #1f7a4d; --ok-fundo: #e3f4ea; --alerta: #8a5a00; --alerta-fundo: #fff3d6;
+    --erro: #b42318; --erro-fundo: #fde7e5; --info: #2f5bb7; --info-fundo: #e6eefc; --acento: #2f5bb7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #14171d; --cartao: #1c2028; --borda: #2c323d; --texto: #e7e9ee; --suave: #9aa3b2;
+      --ok: #5fd39a; --ok-fundo: #173528; --alerta: #f2c063; --alerta-fundo: #3a2f14;
+      --erro: #ff8a80; --erro-fundo: #3d1c1a; --info: #8fb2ff; --info-fundo: #1b2a48; --acento: #8fb2ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 20px 24px 8px; max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; }
+  .marca { display: flex; align-items: center; gap: 16px; }
+  .marca .logo { height: 52px; width: auto; display: block; }
+  .marca h1 { padding-left: 16px; border-left: 1px solid var(--borda); }
+  header { align-items: center; }
+  header .data { color: var(--suave); }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 24px 40px; display: grid; gap: 16px; }
+  section { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 18px 20px; }
+  h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .passo { width: 24px; height: 24px; border-radius: 50%; background: var(--acento); color: #fff; font-size: 13px; display: inline-grid; place-items: center; flex: none; }
+  .sub { color: var(--suave); margin: 0 0 14px; }
+  .linha { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); cursor: pointer; }
+  button.primario { background: var(--acento); border-color: var(--acento); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .selo { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .s-ok { background: var(--ok-fundo); color: var(--ok); }
+  .s-alerta { background: var(--alerta-fundo); color: var(--alerta); }
+  .s-erro { background: var(--erro-fundo); color: var(--erro); }
+  .s-info { background: var(--info-fundo); color: var(--info); }
+  ul.problemas { margin: 10px 0 0; padding-left: 18px; }
+  ul.problemas li { margin: 3px 0; }
+  pre { background: var(--fundo); border: 1px solid var(--borda); border-radius: 7px; padding: 10px 12px; white-space: pre-wrap; max-height: 280px; overflow: auto; font-size: 12.5px; margin: 12px 0 0; }
+  .fluxos { display: grid; gap: 10px; }
+  details { border: 1px solid var(--borda); border-radius: 8px; padding: 8px 12px; }
+  summary { cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: center; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary .nome { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
+  td { padding: 5px 6px; border-top: 1px solid var(--borda); vertical-align: top; }
+  td.cam { color: var(--suave); word-break: break-all; font-size: 12px; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .app { border: 1px solid var(--borda); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .app h3 { margin: 0; font-size: 15px; }
+  .app p { margin: 0; color: var(--suave); font-size: 13.5px; flex: 1; }
+  .motivo { color: var(--erro); font-size: 13px; }
+  .saidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .saidas h3 { font-size: 14px; margin: 0 0 6px; }
+  .saidas a { color: var(--acento); cursor: pointer; text-decoration: none; }
+  .saidas li { margin: 2px 0; font-size: 13.5px; }
+  .saidas ul { padding-left: 18px; margin: 0; }
+  .vazio { color: var(--suave); font-size: 13.5px; }
+  #aviso { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--texto); color: var(--cartao); padding: 9px 16px; border-radius: 8px; display: none; max-width: 90vw; }
+  @media (max-width: 600px) { header, main { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">
+    <picture>
+      <source srcset="{{ url_for('static', filename='logo-ak-branco.svg') }}" media="(prefers-color-scheme: dark)">
+      <img src="{{ url_for('static', filename='logo-ak.svg') }}" alt="Almeida Krüger +Digital" class="logo">
+    </picture>
+    <h1>Painel Central</h1>
+  </div>
+  <span class="data" id="data"></span>
+</header>
+<main>
+  <section>
+    <h2><span class="passo">1</span> Base do dia</h2>
+    <p class="sub">Coloque Producao, FVE AK, FVE JGK, Parcial2, Contas Pendentes de Credenciamento e a pasta Usuarios em Central\Entrada e valide. Nenhum fluxo é liberado sem um laudo aprovado de hoje.</p>
+    <div class="linha">
+      <span id="laudo-selo" class="selo s-info">Carregando…</span>
+      <span id="laudo-info" class="sub" style="margin:0"></span>
+    </div>
+    <ul class="problemas" id="laudo-problemas"></ul>
+    <div class="linha" style="margin-top:14px">
+      <button class="primario" id="b-validar">Validar a base</button>
+      <button id="b-simular">Simular distribuição</button>
+      <button id="b-distribuir">Distribuir para os fluxos</button>
+      <span id="dist-info" class="sub" style="margin:0"></span>
+    </div>
+    <pre id="saida-script" hidden></pre>
+  </section>
+
+  <section>
+    <h2><span class="passo">2</span> Pré-voo dos fluxos VBA</h2>
+    <p class="sub">Confere, direto nas consultas do Power Query de cada planilha, se cada arquivo de origem existe e é de hoje. Fonte faltando ou antiga faz a macro rodar com dados velhos.</p>
+    <div class="fluxos" id="prevoo"></div>
+  </section>
+
+  <section>
+    <h2><span class="passo">3</span> Rodar os fluxos</h2>
+    <p class="sub">Cada botão abre o app que já existe, do jeito que ele é. Os botões só liberam com a base aprovada (e, para os Fluxos VBA, com o pré-voo em ordem).</p>
+    <div class="apps" id="apps"></div>
+  </section>
+
+  <section>
+    <h2><span class="passo">4</span> Saídas de hoje</h2>
+    <p class="sub">Arquivos gerados hoje. Clique para abrir.</p>
+    <div class="saidas" id="saidas"></div>
+  </section>
+</main>
+<div id="aviso"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function aviso(texto) {
+  const el = $('aviso'); el.textContent = texto; el.style.display = 'block';
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => el.style.display = 'none', 5000);
+}
+
+async function post(url, corpo) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo || {})});
+  return {status: r.status, dados: await r.json().catch(() => ({}))};
+}
+
+function seloLaudo(laudo) {
+  const el = $('laudo-selo');
+  if (!laudo) { el.className = 'selo s-erro'; el.textContent = 'Sem laudo de hoje'; return; }
+  const cls = laudo.status === 'APROVADO' ? 's-ok' : laudo.status === 'REPROVADO' ? 's-erro' : 's-alerta';
+  el.className = 'selo ' + cls; el.textContent = laudo.status;
+}
+
+function desenhaEstado(e) {
+  $('data').textContent = 'Hoje: ' + e.hoje;
+  seloLaudo(e.laudo);
+  if (e.laudo) {
+    $('laudo-info').textContent = `${e.laudo.checks.length} verificações · laudo ${e.laudo.arquivo}`;
+    const falhas = e.laudo.checks.filter(c => !c.ok);
+    $('laudo-problemas').innerHTML = falhas.map(c =>
+      `<li><span class="selo ${c.severidade === 'ERRO' ? 's-erro' : 's-alerta'}">${esc(c.severidade)}</span> ${esc(c.mensagem)}</li>`).join('');
+  } else {
+    $('laudo-info').textContent = 'Valide a base para liberar os fluxos.';
+    $('laudo-problemas').innerHTML = '';
+  }
+  const aprovado = e.laudo && e.laudo.status !== 'REPROVADO';
+  $('b-simular').disabled = $('b-distribuir').disabled = !aprovado;
+  $('dist-info').textContent = e.distribuicao ? `Distribuída hoje às ${e.distribuicao.distribuido_em.slice(11, 16)}` : '';
+
+  $('prevoo').innerHTML = e.prevoo.map(f => {
+    const ruins = f.fontes.filter(x => x.estado === 'falta' || (x.estado === 'antigo' && !x.resposta)).length;
+    const selo = f.aberta_no_excel ? '<span class="selo s-alerta">Aberta no Excel</span>'
+      : f.ok ? '<span class="selo s-ok">Fontes em ordem</span>'
+      : `<span class="selo s-erro">${ruins} fonte(s) com problema</span>`;
+    const hub = f.no_hub ? '' : ' <span class="selo s-info">fora do hub</span>';
+    const linhas = f.fontes.map(x => {
+      const cls = {ok: 's-ok', antigo: 's-alerta', falta: 's-erro', info: 's-info'}[x.estado];
+      const rot = {ok: 'Hoje', antigo: 'Antigo', falta: 'Falta', info: 'Resposta'}[x.estado];
+      return `<tr><td><span class="selo ${cls}">${rot}</span></td><td>${esc(x.nome)}<br><span class="sub" style="font-size:12.5px">${esc(x.detalhe)}</span></td><td class="cam">${esc(x.caminho)}</td></tr>`;
+    }).join('');
+    return `<details${f.ok ? '' : ' open'}><summary><span class="nome">${esc(f.nome)}${hub}</span>${selo}</summary><table>${linhas}</table></details>`;
+  }).join('');
+
+  $('apps').innerHTML = e.apps.map(a => `
+    <div class="app">
+      <h3>${esc(a.nome)} <span class="selo ${a.rodando ? 's-ok' : 's-info'}">${a.rodando ? 'Rodando' : 'Parado'}</span></h3>
+      <p>${esc(a.descricao)} · porta ${a.porta}</p>
+      ${a.liberado ? '' : `<span class="motivo">${esc(a.motivo)}</span>`}
+      <button class="primario" data-app="${a.id}" ${a.liberado ? '' : 'disabled'}>${a.rodando ? 'Abrir página' : 'Iniciar e abrir'}</button>
+    </div>`).join('');
+}
+
+async function atualiza() {
+  const r = await fetch('/api/estado'); desenhaEstado(await r.json());
+  const s = await fetch('/api/saidas'); const grupos = await s.json();
+  $('saidas').innerHTML = grupos.map(g => `<div><h3>${esc(g.titulo)}</h3>${g.itens.length
+    ? '<ul>' + g.itens.map(i => `<li><a data-arq="${esc(i.caminho)}">${esc(i.nome)}</a> <span class="vazio">${i.hora}</span></li>`).join('') + '</ul>'
+    : '<span class="vazio">Nada gerado hoje.</span>'}</div>`).join('');
+}
+
+async function rodaScript(botao, url, corpo) {
+  const textoOriginal = botao.textContent;
+  document.querySelectorAll('section:first-of-type button').forEach(b => b.disabled = true);
+  botao.textContent = 'Rodando…';
+  const out = $('saida-script'); out.hidden = false; out.textContent = 'Aguarde, isso pode levar um minuto…';
+  try {
+    const {dados} = await post(url, corpo);
+    out.textContent = dados.texto || '(sem saída)';
+  } catch (err) { out.textContent = 'Falhou: ' + err; }
+  botao.textContent = textoOriginal;
+  $('b-validar').disabled = false;
+  await atualiza();
+}
+
+$('b-validar').onclick = e => rodaScript(e.target, '/api/validar');
+$('b-simular').onclick = e => rodaScript(e.target, '/api/distribuir', {simular: true});
+$('b-distribuir').onclick = e => {
+  if (confirm('Copiar a base validada para as pastas de dados dos fluxos? Os arquivos atuais ficam guardados em backup.'))
+    rodaScript(e.target, '/api/distribuir', {simular: false});
+};
+
+document.addEventListener('click', async ev => {
+  const app = ev.target.closest('[data-app]');
+  if (app) {
+    const {status, dados} = await post('/api/abrir-app', {id: app.dataset.app});
+    aviso(dados.texto || 'Não foi possível abrir');
+    if (status === 200 && dados.url) window.open(dados.url, '_blank');
+    setTimeout(atualiza, 4000);
+  }
+  const arq = ev.target.closest('[data-arq]');
+  if (arq) await post('/api/abrir-arquivo', {caminho: arq.dataset.arq});
+});
+
+atualiza();
+setInterval(atualiza, 30000);
+</script>
+</body>
+</html>

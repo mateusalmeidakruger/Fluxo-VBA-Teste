@@ -1,0 +1,537 @@
+{% include '_head_css_producao.html' %}
+{# ordenação genérica — aqui só pega a tabela de Alterações de status; a
+   principal (#tabela-producao) tem ordenação própria (th.sortable) #}
+{% include '_ordenacao_tabelas.html' %}
+{% include '_responsivo.html' %}
+{% include '_tabela_cartoes.html' %}
+<body>
+
+<div class="page">
+
+  <!-- BANNER -->
+  <header class="banner">
+    <div class="banner-grid">
+      <div class="top">
+        <span class="tag">Produção Parceiro Santander · Almeida Kruger</span>
+        <span class="date">{{ mes_geracao_nome }} · {{ ano_geracao }}</span>
+      </div>
+      <div>
+        <h1>{{ titular_primeiro_nome }}<br><span class="light">{{ titular_resto_nome }}</span></h1>
+        <p class="epigraph">{{ epigraph|safe }}</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- FILTROS -->
+  <div class="filtro-bar">
+    {% if coordenadores %}
+    <label>Coordenador
+      <select id="sel-coordenador">{{ select_coordenador_html|safe }}</select>
+    </label>
+    {% endif %}
+    {% if supervisores %}
+    <label>Supervisor
+      <select id="sel-supervisor">{{ select_supervisor_html|safe }}</select>
+    </label>
+    {% endif %}
+    <label>Executivo
+      <select id="sel-executivo">{{ select_executivo_html|safe }}</select>
+    </label>
+    <label>CNPJ
+      <input type="text" id="input-cnpj" placeholder="Com ou sem pontuação">
+    </label>
+    <label>Status
+      <select id="sel-status-real">{{ select_status_real_html|safe }}</select>
+    </label>
+    <label>De
+      <input type="date" id="input-data-de" value="{{ data_min_iso }}" min="{{ data_min_iso }}" max="{{ data_max_iso }}">
+    </label>
+    <label>Até
+      <input type="date" id="input-data-ate" value="{{ data_max_iso }}" min="{{ data_min_iso }}" max="{{ data_max_iso }}">
+    </label>
+    <button type="button" class="filtro-limpar" id="btn-limpar-filtro">Limpar filtro</button>
+    <button type="button" class="btn-extrair" id="btn-extrair-dados">
+      <svg viewBox="0 0 20 20" width="13" height="13"><path d="M10 3v10m0 0l-3.5-3.5M10 13l3.5-3.5M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Extrair dados
+    </button>
+    <span class="filtro-contador"><b id="contador-visivel">{{ resumo.total }}</b> de {{ fmt_int(resumo.total) }} indicação(ões)</span>
+  </div>
+
+  <!-- PAINEL DE ALTERAÇÕES -->
+  {% if mudancas_rows_html %}
+  <div class="painel-mudancas">
+    <button type="button" class="painel-toggle" id="btn-toggle-mudancas">
+      <svg class="painel-seta" viewBox="0 0 20 20" width="14" height="14"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="painel-titulo">Alterações de status</span>
+      <span class="badge-total-mudancas">{{ total_mudancas }}</span>
+      <span class="painel-sub">desde {{ data_ultimo_snapshot }}</span>
+    </button>
+    <div class="painel-corpo" id="corpo-mudancas" hidden>
+      <table class="tbl-mudancas">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>CNPJ</th>
+            <th>Executivo</th>
+            <th>Status anterior</th>
+            <th></th>
+            <th>Status atual</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ mudancas_rows_html|safe }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- CONTEÚDO -->
+  <section class="section">
+    <div class="status-cards">
+      <div class="s-card card-total">
+        <div class="s-lbl">Total</div>
+        <div class="s-val num" data-card="total">{{ fmt_int(resumo.total) }}</div>
+        <div class="s-pct num">100%</div>
+      </div>
+      <div class="s-card card-aberta">
+        <div class="s-lbl">Conta Aberta</div>
+        <div class="s-val num" data-card="aberta">{{ fmt_int(resumo.aberta) }}</div>
+        <div class="s-pct num"><span data-card-pct="aberta">{{ (resumo.aberta / resumo.total * 100) | round | int if resumo.total else 0 }}</span>%</div>
+      </div>
+      <div class="s-card card-banco">
+        <div class="s-lbl">Responsabilidade Banco</div>
+        <div class="s-val num" data-card="banco">{{ fmt_int(resumo.banco) }}</div>
+        <div class="s-pct num"><span data-card-pct="banco">{{ (resumo.banco / resumo.total * 100) | round | int if resumo.total else 0 }}</span>%</div>
+      </div>
+      <div class="s-card card-ak">
+        <div class="s-lbl">Responsabilidade AK</div>
+        <div class="s-val num" data-card="ak">{{ fmt_int(resumo.ak) }}</div>
+        <div class="s-pct num"><span data-card-pct="ak">{{ (resumo.ak / resumo.total * 100) | round | int if resumo.total else 0 }}</span>%</div>
+      </div>
+      <div class="s-card card-web">
+        <div class="s-lbl">Abertura Web</div>
+        <div class="s-val num" data-card="web">{{ fmt_int(resumo.web) }}</div>
+        <div class="s-pct num"><span data-card-pct="web">{{ (resumo.web / resumo.total * 100) | round | int if resumo.total else 0 }}</span>%</div>
+      </div>
+      <div class="s-card card-negada">
+        <div class="s-lbl">Derivada / Negada</div>
+        <div class="s-val num" data-card="negada">{{ fmt_int(resumo.negada) }}</div>
+        <div class="s-pct num"><span data-card-pct="negada">{{ (resumo.negada / resumo.total * 100) | round | int if resumo.total else 0 }}</span>%</div>
+      </div>
+    </div>
+
+    <div class="ordem-bar">
+      <button type="button" class="filtro-limpar" id="btn-limpar-ordem">Limpar ordenação</button>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="tbl" id="tabela-producao">
+        <thead>
+          <tr>
+            <th class="l sortable" data-sort-key="executivo" data-sort-type="text">Executivo<span class="seta"></span></th>
+            <th class="sortable" data-sort-key="cnpj" data-sort-type="text">CNPJ<span class="seta"></span></th>
+            <th class="l sortable" data-sort-key="representante" data-sort-type="text">Representante<span class="seta"></span></th>
+            <th class="sortable sort-desc" data-sort-key="di" data-sort-type="number">Data Indicação<span class="seta"></span></th>
+            <th class="sortable" data-sort-key="du" data-sort-type="number">Última Atualização<span class="seta"></span></th>
+            <th class="l sortable" data-sort-key="status" data-sort-type="number">Status<span class="seta"></span></th>
+            <th class="toggle-col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ rows_html|safe }}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="row">
+      <span class="ak">Almeida <em>Kruger</em></span>
+      <span>Produção Parceiro Santander · gerado em {{ data_geracao }} · Confidencial</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+var NOME_ARQUIVO_BASE = '{{ nome_arquivo_base }}';
+
+function escapeXml(valor){
+  return String(valor === null || valor === undefined ? '' : valor)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* ─── Gerador mínimo de .xlsx (OOXML) sem dependências externas ───
+   O arquivo é um .zip com método "stored" (sem compressão) contendo os
+   XMLs que o Excel espera. Evita o aviso de "formato e extensão não
+   correspondem" que aparecia com o truque de HTML/SpreadsheetML
+   disfarçado de .xls, e permite largura de coluna de verdade. */
+var CRC_TABLE = (function(){
+  var tabela = [];
+  for (var n = 0; n < 256; n++){
+    var c = n;
+    for (var k = 0; k < 8; k++){
+      c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    tabela[n] = c >>> 0;
+  }
+  return tabela;
+})();
+
+function crc32(bytes){
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++){
+    crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function u16(n){ return new Uint8Array([n & 0xFF, (n >>> 8) & 0xFF]); }
+function u32(n){ return new Uint8Array([n & 0xFF, (n >>> 8) & 0xFF, (n >>> 16) & 0xFF, (n >>> 24) & 0xFF]); }
+
+function concatUint8(arrays){
+  var total = arrays.reduce(function(s, a){ return s + a.length; }, 0);
+  var resultado = new Uint8Array(total);
+  var pos = 0;
+  arrays.forEach(function(a){ resultado.set(a, pos); pos += a.length; });
+  return resultado;
+}
+
+function criarZip(arquivos){
+  var enc = new TextEncoder();
+  var partesLocais = [];
+  var partesCentrais = [];
+  var offset = 0;
+
+  arquivos.forEach(function(arq){
+    var nomeBytes = enc.encode(arq.nome);
+    var dadosBytes = enc.encode(arq.conteudo);
+    var crc = crc32(dadosBytes);
+    var tamanho = dadosBytes.length;
+
+    var cabecalhoLocal = concatUint8([
+      u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0x21),
+      u32(crc), u32(tamanho), u32(tamanho),
+      u16(nomeBytes.length), u16(0)
+    ]);
+    partesLocais.push(cabecalhoLocal, nomeBytes, dadosBytes);
+
+    var cabecalhoCentral = concatUint8([
+      u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0x21),
+      u32(crc), u32(tamanho), u32(tamanho),
+      u16(nomeBytes.length), u16(0), u16(0), u16(0), u16(0), u32(0),
+      u32(offset)
+    ]);
+    partesCentrais.push(cabecalhoCentral, nomeBytes);
+
+    offset += cabecalhoLocal.length + nomeBytes.length + dadosBytes.length;
+  });
+
+  var tamanhoCentral = partesCentrais.reduce(function(s, p){ return s + p.length; }, 0);
+  var fimCentral = concatUint8([
+    u32(0x06054b50), u16(0), u16(0),
+    u16(arquivos.length), u16(arquivos.length),
+    u32(tamanhoCentral), u32(offset), u16(0)
+  ]);
+
+  return new Blob(partesLocais.concat(partesCentrais, [fimCentral]),
+    {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+function colLetra(indice){
+  var letra = '';
+  indice += 1;
+  while (indice > 0){
+    var resto = (indice - 1) % 26;
+    letra = String.fromCharCode(65 + resto) + letra;
+    indice = Math.floor((indice - 1) / 26);
+  }
+  return letra;
+}
+
+function celulaInlineXml(ref, valor, styleId){
+  var estilo = styleId ? ' s="' + styleId + '"' : '';
+  return '<c r="' + ref + '" t="inlineStr"' + estilo + '><is><t xml:space="preserve">' + escapeXml(valor) + '</t></is></c>';
+}
+
+function gerarSheetXml(cabecalho, linhas, larguras){
+  var colsXml = '<cols>' + cabecalho.map(function(_, i){
+    return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (larguras[i] || 18) + '" customWidth="1"/>';
+  }).join('') + '</cols>';
+
+  var linhasXml = '<row r="1">' + cabecalho.map(function(v, i){
+    return celulaInlineXml(colLetra(i) + '1', v, 1);
+  }).join('') + '</row>';
+
+  linhas.forEach(function(linha, idx){
+    var numLinha = idx + 2;
+    linhasXml += '<row r="' + numLinha + '">' + linha.map(function(v, i){
+      return celulaInlineXml(colLetra(i) + numLinha, v);
+    }).join('') + '</row>';
+  });
+
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    colsXml + '<sheetData>' + linhasXml + '</sheetData></worksheet>';
+}
+
+function gerarXlsx(cabecalho, linhas, nomeAba, larguras){
+  var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    '</Types>';
+
+  var relsRaiz = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    '</Relationships>';
+
+  var workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheets><sheet name="' + escapeXml(nomeAba).slice(0, 31) + '" sheetId="1" r:id="rId1"/></sheets></workbook>';
+
+  var workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>';
+
+  var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF1E1B4B"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="2">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+    '</cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+    '</styleSheet>';
+
+  var sheetXml = gerarSheetXml(cabecalho, linhas, larguras || []);
+
+  var zip = criarZip([
+    {nome: '[Content_Types].xml', conteudo: contentTypes},
+    {nome: '_rels/.rels', conteudo: relsRaiz},
+    {nome: 'xl/workbook.xml', conteudo: workbookXml},
+    {nome: 'xl/_rels/workbook.xml.rels', conteudo: workbookRels},
+    {nome: 'xl/styles.xml', conteudo: stylesXml},
+    {nome: 'xl/worksheets/sheet1.xml', conteudo: sheetXml}
+  ]);
+
+  var link = document.createElement('a');
+  link.href = URL.createObjectURL(zip);
+  link.download = NOME_ARQUIVO_BASE + '.xlsx';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
+}
+
+function textoStatusCelula(td){
+  var span = td.querySelector('.status-cell');
+  return span ? span.textContent.trim() : td.textContent.trim();
+}
+
+function extrairDadosExcel(){
+  var linhas = Array.from(document.querySelectorAll('#tabela-producao tbody tr.row-main'))
+    .filter(function(tr){ return !tr.hidden; });
+
+  var cabecalho = ['CNPJ', 'Nome do Representante', 'Data de Indicação', 'Última Atualização',
+                    'Status', 'Executivo', 'Supervisor', 'Coordenador'];
+  var larguras = [20, 32, 16, 18, 22, 26, 26, 26];
+
+  var linhasDados = linhas.map(function(tr){
+    var tds = tr.children;
+    return [
+      tds[1].textContent.trim(),
+      tds[2].textContent.trim(),
+      tds[3].textContent.trim(),
+      tds[4].textContent.trim(),
+      textoStatusCelula(tds[5]),
+      tds[0].textContent.trim(),
+      tr.getAttribute('data-supervisor') || '',
+      tr.getAttribute('data-coordenador') || ''
+    ];
+  });
+
+  gerarXlsx(cabecalho, linhasDados, 'Produção Santander', larguras);
+}
+
+function recalcularCards(linhasVisiveis){
+  var somas = {};
+  var CHAVES_IGNORADAS = {executivo: 1, status: 1, bucket: 1, cnpj: 1, 'row-id': 1,
+    supervisor: 1, coordenador: 1, mudanca: 1,
+    'sort-executivo': 1, 'sort-representante': 1, 'sort-cnpj': 1, 'sort-di': 1, 'sort-du': 1, 'sort-status': 1};
+  linhasVisiveis.forEach(function(tr){
+    Array.prototype.slice.call(tr.attributes).forEach(function(attr){
+      if (attr.name.slice(0, 5) !== 'data-') return;
+      var chave = attr.name.slice(5);
+      if (CHAVES_IGNORADAS[chave]) return;
+      somas[chave] = (somas[chave] || 0) + (parseFloat(attr.value) || 0);
+    });
+  });
+  document.querySelectorAll('[data-card]').forEach(function(el){
+    el.textContent = Math.round(somas[el.getAttribute('data-card')] || 0).toLocaleString('pt-BR');
+  });
+  document.querySelectorAll('[data-card-pct]').forEach(function(el){
+    var chave = el.getAttribute('data-card-pct');
+    el.textContent = somas.total > 0 ? Math.round((somas[chave] || 0) / somas.total * 100) : 0;
+  });
+  var contador = document.getElementById('contador-visivel');
+  if (contador) contador.textContent = Math.round(somas.total || 0).toLocaleString('pt-BR');
+}
+
+function sincronizarDetalhes(){
+  var tbody = document.querySelector('#tabela-producao tbody');
+  Array.from(tbody.querySelectorAll('tr.row-main')).forEach(function(tr){
+    var detalhe = tbody.querySelector('tr.row-detail[data-row-id="' + tr.getAttribute('data-row-id') + '"]');
+    if (detalhe) detalhe.hidden = tr.hidden || !tr.classList.contains('expandida');
+  });
+}
+
+function aplicarFiltro(){
+  var selCoord = document.getElementById('sel-coordenador');
+  var coord = selCoord ? selCoord.value : 'Todos';
+  var selSup = document.getElementById('sel-supervisor');
+  var sup = selSup ? selSup.value : 'Todos';
+  var exec = document.getElementById('sel-executivo').value;
+  var cnpjDigitos = document.getElementById('input-cnpj').value.replace(/\D/g, '');
+  var statusReal = document.getElementById('sel-status-real').value;
+  var dataDe = document.getElementById('input-data-de').value.replace(/-/g, '');
+  var dataAte = document.getElementById('input-data-ate').value.replace(/-/g, '');
+  var deNum = dataDe ? parseInt(dataDe, 10) : 0;
+  var ateNum = dataAte ? parseInt(dataAte, 10) : 99999999;
+
+  var linhas = Array.from(document.querySelectorAll('#tabela-producao tbody tr.row-main'));
+  linhas.forEach(function(tr){
+    var okCoord = (coord === 'Todos') || (tr.getAttribute('data-coordenador') === coord);
+    var okSup = (sup === 'Todos') || (tr.getAttribute('data-supervisor') === sup);
+    var okExec = (exec === 'Todos') || (tr.getAttribute('data-executivo') === exec);
+    var okCnpj = !cnpjDigitos || (tr.getAttribute('data-cnpj') || '').indexOf(cnpjDigitos) !== -1;
+    var okStatusReal = (statusReal === 'Todos') || (tr.getAttribute('data-status') === statusReal);
+    var di = parseInt(tr.getAttribute('data-sort-di') || '0', 10);
+    var okData = di >= deNum && di <= ateNum;
+    tr.hidden = !(okCoord && okSup && okExec && okCnpj && okStatusReal && okData);
+  });
+
+  sincronizarDetalhes();
+  recalcularCards(linhas.filter(function(tr){ return !tr.hidden; }));
+}
+
+var ORDENACAO_PADRAO = {chave: 'di', dir: -1};
+var estadoOrdenacao = {chave: ORDENACAO_PADRAO.chave, dir: ORDENACAO_PADRAO.dir};
+var ordemOriginal = null;
+
+function reordenarLinhasPrincipais(linhasPrincipaisOrdenadas){
+  var tbody = document.querySelector('#tabela-producao tbody');
+  linhasPrincipaisOrdenadas.forEach(function(tr){
+    tbody.appendChild(tr);
+    var detalhe = tbody.querySelector('tr.row-detail[data-row-id="' + tr.getAttribute('data-row-id') + '"]');
+    if (detalhe) tbody.appendChild(detalhe);
+  });
+}
+
+function ordenarPor(th){
+  var chave = th.getAttribute('data-sort-key');
+  var tipo = th.getAttribute('data-sort-type') || 'text';
+  if (estadoOrdenacao.chave === chave) {
+    estadoOrdenacao.dir *= -1;
+  } else {
+    estadoOrdenacao.chave = chave;
+    estadoOrdenacao.dir = 1;
+  }
+  document.querySelectorAll('.tbl thead th.sortable').forEach(function(h){
+    h.classList.remove('sort-asc', 'sort-desc');
+  });
+  th.classList.add(estadoOrdenacao.dir === 1 ? 'sort-asc' : 'sort-desc');
+
+  var tbody = document.querySelector('#tabela-producao tbody');
+  var linhas = Array.from(tbody.querySelectorAll('tr.row-main'));
+  linhas.sort(function(a, b){
+    var va = a.getAttribute('data-sort-' + chave) || '';
+    var vb = b.getAttribute('data-sort-' + chave) || '';
+    var resultado = (tipo === 'number')
+      ? (parseFloat(va) - parseFloat(vb))
+      : va.localeCompare(vb, 'pt-BR');
+    return resultado * estadoOrdenacao.dir;
+  });
+  reordenarLinhasPrincipais(linhas);
+}
+
+function limparOrdem(){
+  estadoOrdenacao = {chave: ORDENACAO_PADRAO.chave, dir: ORDENACAO_PADRAO.dir};
+  document.querySelectorAll('.tbl thead th.sortable').forEach(function(h){
+    h.classList.remove('sort-asc', 'sort-desc');
+  });
+  document.querySelector('.tbl thead th[data-sort-key="' + ORDENACAO_PADRAO.chave + '"]')
+    .classList.add(ORDENACAO_PADRAO.dir === 1 ? 'sort-asc' : 'sort-desc');
+  if (ordemOriginal) {
+    var tbody = document.querySelector('#tabela-producao tbody');
+    ordemOriginal.forEach(function(tr){ tbody.appendChild(tr); });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  ordemOriginal = Array.from(document.querySelectorAll('#tabela-producao tbody tr'));
+
+  var selCoord = document.getElementById('sel-coordenador');
+  var selSup = document.getElementById('sel-supervisor');
+  if (selCoord) selCoord.addEventListener('change', aplicarFiltro);
+  if (selSup) selSup.addEventListener('change', aplicarFiltro);
+  document.getElementById('sel-executivo').addEventListener('change', aplicarFiltro);
+  document.getElementById('input-cnpj').addEventListener('input', aplicarFiltro);
+  document.getElementById('sel-status-real').addEventListener('change', aplicarFiltro);
+  document.getElementById('input-data-de').addEventListener('change', aplicarFiltro);
+  document.getElementById('input-data-ate').addEventListener('change', aplicarFiltro);
+  document.getElementById('btn-limpar-filtro').addEventListener('click', function(){
+    if (selCoord) selCoord.value = 'Todos';
+    if (selSup) selSup.value = 'Todos';
+    document.getElementById('sel-executivo').value = 'Todos';
+    document.getElementById('input-cnpj').value = '';
+    document.getElementById('sel-status-real').value = 'Todos';
+    document.getElementById('input-data-de').value = document.getElementById('input-data-de').getAttribute('min') || '';
+    document.getElementById('input-data-ate').value = document.getElementById('input-data-ate').getAttribute('max') || '';
+    aplicarFiltro();
+  });
+  document.getElementById('btn-limpar-ordem').addEventListener('click', function(){
+    limparOrdem();
+    if (window.AKOrdena) AKOrdena.limparTudo();
+  });
+  document.getElementById('btn-extrair-dados').addEventListener('click', extrairDadosExcel);
+  var btnMudancas = document.getElementById('btn-toggle-mudancas');
+  if (btnMudancas) {
+    btnMudancas.addEventListener('click', function(){
+      var corpo = document.getElementById('corpo-mudancas');
+      corpo.hidden = !corpo.hidden;
+      btnMudancas.classList.toggle('aberto', !corpo.hidden);
+    });
+  }
+  document.querySelectorAll('.tbl thead th.sortable').forEach(function(th){
+    th.addEventListener('click', function(){ ordenarPor(th); });
+  });
+  document.querySelectorAll('.btn-toggle-detalhe').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tr = btn.closest('tr.row-main');
+      tr.classList.toggle('expandida');
+      sincronizarDetalhes();
+    });
+  });
+  aplicarFiltro();
+});
+</script>
+
+</body>
+</html>

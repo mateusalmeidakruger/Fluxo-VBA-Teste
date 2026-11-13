@@ -1,0 +1,602 @@
+<title>AK Central</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: o produto se apresenta — painel real num palco azul-AK com canto recortado; seções em coluna única, cada uma com outra composição. */
+:root {
+  --bg: #f3f5f7;
+  --surface: #e6eaee;
+  --surface-2: #dbe1e7;
+  --ink: #0d1b24;
+  --muted: #4c5a66;
+  --stage: #03354c;
+  --stage-ink: #ffffff;
+  --accent: #c1272d;
+  --accent-ink: #ffffff;
+  --ui-bg: #ffffff;
+  --ui-fg: #09090b;
+  --ui-muted: #5f5f68;
+  --ui-line: #e4e4e7;
+  --ui-soft: #f4f4f5;
+  --ok: #15803d; --ok-bg: #dcfce7;
+  --warn: #854d0e; --warn-bg: #fef3c7;
+  --bad: #b91c1c; --bad-bg: #fee2e2;
+  --font-display: "League Spartan", "Segoe UI", system-ui, sans-serif;
+  --font-text: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+  --step-hero: clamp(3rem, 5.2vw, 5rem);
+  --margin: clamp(16px, 2.8vw, 40px);
+  --radius: 0px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #071118; --surface: #0e1d27; --surface-2: #142834; --ink: #f2f5f7; --muted: #9fb0bc;
+    --stage: #0a4766; --stage-ink: #ffffff; --accent: #e5484d; --accent-ink: #ffffff;
+    --ui-bg: #09090b; --ui-fg: #fafafa; --ui-muted: #a1a1aa; --ui-line: #27272a; --ui-soft: #18181b;
+    --ok: #4ade80; --ok-bg: #052e16; --warn: #fbbf24; --warn-bg: #3a2a05; --bad: #f87171; --bad-bg: #3b0a0a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #071118; --surface: #0e1d27; --surface-2: #142834; --ink: #f2f5f7; --muted: #9fb0bc;
+  --stage: #0a4766; --stage-ink: #ffffff; --accent: #e5484d; --accent-ink: #ffffff;
+  --ui-bg: #09090b; --ui-fg: #fafafa; --ui-muted: #a1a1aa; --ui-line: #27272a; --ui-soft: #18181b;
+  --ok: #4ade80; --ok-bg: #052e16; --warn: #fbbf24; --warn-bg: #3a2a05; --bad: #f87171; --bad-bg: #3b0a0a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-text); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.04em; line-height: 0.92; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+code { font-family: var(--font-text); font-weight: 600; font-size: 1em; background: var(--surface); padding: 0.1em 0.35em; }
+.wrap { padding-inline: var(--margin); }
+.tab-nums { font-variant-numeric: tabular-nums; }
+
+/* nav */
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 28px 0; flex-wrap: wrap; }
+.wordmark { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 700; font-size: 1.375rem; letter-spacing: -0.03em; text-decoration: none; }
+.wordmark svg { width: 44px; height: 20px; }
+.nav ul { display: flex; gap: clamp(14px, 2.4vw, 32px); list-style: none; margin: 0; padding: 0; font-size: 16px; flex-wrap: wrap; }
+.nav a { text-decoration: none; color: var(--muted); transition: color .2s; }
+.nav a:hover { color: var(--ink); }
+
+/* hero */
+.hero { position: relative; min-height: 0; padding-top: clamp(56px, 9vw, 120px); }
+.hero h1 { font-size: var(--step-hero); max-width: 9.5em; }
+.hero .lead { margin-top: 24px; font-size: 20px; max-width: 30ch; }
+.btn { display: inline-flex; align-items: center; gap: 10px; margin-top: 28px; padding: 14px 22px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: var(--radius); font: 600 16px var(--font-text); text-decoration: none; cursor: pointer; transition: transform .15s var(--ease), filter .2s; }
+.btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); }
+.stage-row { display: grid; grid-template-columns: repeat(12, 1fr); margin-top: clamp(-180px, -12vw, -40px); }
+.stage { grid-column: 6 / -1; margin-right: calc(-1 * var(--margin)); background: var(--stage); color: var(--stage-ink); padding: 56px 0 0 56px; clip-path: polygon(0 72px, 72px 0, 100% 0, 100% 100%, 0 100%); overflow: hidden; max-height: 640px; }
+.stage-cap { font-size: 16px; opacity: .85; margin-bottom: 14px; max-width: 52ch; }
+
+/* shadcn-style fragment */
+[data-ui] { font-family: var(--font-text); font-size: 14px; line-height: 1.45; color: var(--ui-fg); }
+.panel { background: var(--ui-bg); border: 1px solid var(--ui-line); /* taste-skill-ignore */ border-radius: 10px; width: min(640px, 100%); overflow: hidden; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--ui-line); /* taste-skill-ignore */ flex-wrap: wrap; }
+.panel-head strong { font-size: 16px; font-weight: 600; }
+.panel-head span { color: var(--ui-muted); font-size: 13px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid var(--ui-line); /* taste-skill-ignore */ background: var(--ui-soft); color: var(--ui-muted); white-space: nowrap; }
+.badge.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.badge.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.badge.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.steps { list-style: none; margin: 0; padding: 8px 10px; }
+.step { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: start; padding: 12px 8px; border-radius: 8px; transition: background .2s; }
+.step + .step { border-top: 1px solid var(--ui-line); /* taste-skill-ignore */ border-radius: 0; }
+.step .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ui-line); margin-top: 1px; display: grid; place-items: center; transition: background .3s, border-color .3s; }
+.step.done .dot { background: var(--ok); border-color: var(--ok); }
+.step.done .dot::after { content: ""; width: 5px; height: 9px; border: solid var(--ui-bg); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.step.run .dot { border-color: var(--ui-fg); border-top-color: transparent; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.step b { font-weight: 600; display: block; }
+.step small { color: var(--ui-muted); font-size: 13px; display: block; }
+.checks[hidden] { display: none; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.checks .badge { font-weight: 500; }
+.apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 18px 18px; }
+.app { border: 1px solid var(--ui-line); /* taste-skill-ignore */ border-radius: 8px; padding: 12px; background: var(--ui-bg); transition: opacity .3s, border-color .3s; }
+.app[aria-disabled="true"] { opacity: .5; }
+.app b { display: block; font-weight: 600; font-size: 14px; }
+.app small { color: var(--ui-muted); font-size: 13px; }
+.app .badge { margin-top: 8px; }
+.panel-foot { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--ui-line); /* taste-skill-ignore */ background: var(--ui-soft); flex-wrap: wrap; align-items: center; }
+.ui-btn { font: 500 14px var(--font-text); padding: 8px 14px; border-radius: 6px; border: 1px solid var(--ui-line); /* taste-skill-ignore */ background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; transition: background .15s, transform .1s; }
+.ui-btn:hover { background: var(--ui-soft); }
+.ui-btn:active { transform: scale(.97); }
+.ui-btn.primary { background: var(--ui-fg); color: var(--ui-bg); border-color: var(--ui-fg); }
+.ui-btn.primary:hover { opacity: .9; }
+.ui-btn[disabled] { opacity: .45; cursor: not-allowed; }
+.foot-note { margin-left: auto; color: var(--ui-muted); font-size: 13px; }
+
+/* intro */
+.intro { padding-block: clamp(80px, 12vw, 180px) 160px; }
+.intro .col { width: min(340px, 78%); margin-left: 15vw; display: grid; gap: 1.5em; font-size: 16px; color: var(--muted); }
+.intro .col p:first-child { color: var(--ink); font-weight: 500; }
+
+/* fluxos: abas + faixas */
+.flows { padding-block: clamp(80px, 10vw, 160px); }
+.head-row { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+.head-row h2 { font-size: var(--step-head); }
+.head-row h2 span { display: block; color: var(--muted); }
+.flows-body { display: grid; grid-template-columns: 170px 1fr; gap: 40px; margin-top: 56px; }
+.tabs { display: grid; gap: 6px; align-content: start; }
+.tab { text-align: left; border: 0; background: var(--surface); color: var(--ink); padding: 12px 14px; min-height: 64px; cursor: pointer; font: 600 16px var(--font-text); border-radius: var(--radius); transition: background .2s, color .2s; }
+.tab small { display: block; font: 400 13px var(--font-text); color: var(--muted); margin-top: 2px; }
+.tab:hover { background: var(--surface-2); }
+.tab[aria-selected="true"] { background: var(--stage); color: var(--stage-ink); }
+.tab[aria-selected="true"] small { color: var(--stage-ink); opacity: .8; }
+.bands { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.band { display: grid; grid-template-columns: 110px 1fr minmax(0, 220px); gap: 20px; align-items: center; min-height: 76px; padding: 12px 20px; background: var(--surface); }
+.band:nth-child(even) { background: var(--surface-2); }
+.band .kind { font-size: 16px; font-weight: 600; color: var(--muted); }
+.band b { font-size: 20px; font-weight: 600; display: block; }
+.band small { color: var(--muted); font-size: 14px; display: block; }
+.band .out { font-size: 14px; text-align: right; color: var(--ink); }
+.panel-sum { margin-top: 18px; font-size: 16px; color: var(--muted); max-width: 70ch; }
+
+/* stats: barras */
+.stats { position: relative; min-height: 90svh; background: var(--surface); padding-top: clamp(56px, 7vw, 96px); display: flex; flex-direction: column; overflow: hidden; }
+.big { font-family: var(--font-display); font-weight: 700; font-size: clamp(88px, 10vw, 168px); line-height: .85; letter-spacing: -0.05em; }
+.big-claim { font-size: 28px; margin-top: 12px; max-width: 22ch; line-height: 1.2; }
+.big-note { font-size: 16px; color: var(--muted); margin-top: 12px; max-width: 46ch; }
+.bars { margin-top: auto; display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; align-items: end; height: 58vh; padding-top: 40px; }
+.bar { position: relative; background: var(--surface-2); height: var(--h); display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; padding: 14px; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: default; transition: background .2s; transform-origin: bottom; }
+.bar:hover, .bar:focus-visible { background: var(--stage); color: var(--stage-ink); }
+.bar.hi { background: var(--accent); color: var(--accent-ink); }
+.bar .v { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1; }
+.bar .l { font-size: 14px; margin-top: 6px; line-height: 1.25; }
+
+/* problemas: índice + resposta */
+.issues { padding-block: clamp(96px, 12vw, 200px); }
+.issues-grid { display: grid; grid-template-columns: 5fr 1fr 6fr; margin-top: 48px; }
+.q-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; grid-column: 1; }
+.q-list .first { font-size: 20px; color: var(--muted); padding: 6px 0 14px; }
+.q { display: flex; gap: 14px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; padding: 8px 0; font: 400 20px/1.35 var(--font-text); color: var(--muted); cursor: pointer; transition: color .15s; }
+.q::before { content: ""; flex: 0 0 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; transform: translateY(-2px); transition: background .15s, opacity .15s; }
+.q[data-sev="critico"]::before { opacity: 1; }
+.q:hover, .q[aria-selected="true"] { color: var(--ink); }
+.q[aria-selected="true"]::before { background: var(--accent); opacity: 1; }
+.answer { grid-column: 3; position: sticky; top: 120px; align-self: start; }
+.answer .sev { font-size: 16px; font-weight: 600; color: var(--accent); }
+.answer p { font-size: 24px; line-height: 1.3; max-width: 30ch; margin-top: 12px; transition: opacity .15s; }
+.answer .where { font-size: 16px; color: var(--muted); margin-top: 18px; max-width: 46ch; line-height: 1.5; }
+.inline-answer { display: none; }
+
+/* plano: chamada e resposta */
+.plan { padding-block: clamp(96px, 12vw, 200px); background: var(--surface); }
+.plan-col { width: min(560px, 100%); margin-left: 25%; }
+.plan-col > h2 { font-size: 28px; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 56px; }
+.ex + .ex { margin-top: 88px; }
+.ex > p { font-size: 20px; font-weight: 500; }
+.call { margin-top: 16px; background: var(--surface-2); padding: 20px; position: relative; }
+.call pre { margin: 0; overflow-x: auto; }
+.call code { background: none; padding: 0; font-size: 14px; }
+.copy { position: absolute; top: 12px; right: 12px; font: 500 13px var(--font-text); background: var(--bg); color: var(--ink); border: 0; padding: 6px 10px; cursor: pointer; }
+.copy:hover { background: var(--accent); color: var(--accent-ink); }
+.resp { margin: 16px 0 0 56px; }
+.ex.final .resp { width: min(760px, calc(100vw - 2 * var(--margin))); }
+.mini { background: var(--ui-bg); border: 1px solid var(--ui-line); /* taste-skill-ignore */ border-radius: 10px; padding: 14px 16px; }
+.mini-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; align-items: center; flex-wrap: wrap; }
+.mini-row + .mini-row { border-top: 1px solid var(--ui-line); /* taste-skill-ignore */ }
+.mini-row span { color: var(--ui-muted); font-size: 13px; }
+.mini table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mini th { text-align: left; font-weight: 500; color: var(--ui-muted); padding: 8px 10px; border-bottom: 1px solid var(--ui-line); /* taste-skill-ignore */ }
+.mini td { padding: 10px; border-bottom: 1px solid var(--ui-line); /* taste-skill-ignore */ vertical-align: top; }
+.mini tr:last-child td { border-bottom: 0; }
+.table-scroll { overflow-x: auto; }
+.phase2 { margin-top: 96px; display: grid; gap: 14px; font-size: 16px; color: var(--muted); }
+.phase2 strong { color: var(--ink); font-weight: 600; }
+
+/* decisões */
+.decisions { padding-block: clamp(96px, 12vw, 180px); display: grid; grid-template-columns: 5fr 7fr; gap: 40px; }
+.decisions h2 { font-size: var(--step-head); }
+.dec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 0; }
+.dec-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; padding: 18px 20px; background: var(--surface); align-items: center; }
+.dec-list li:nth-child(even) { background: var(--surface-2); }
+.dec-list b { font-weight: 600; display: block; }
+.dec-list small { color: var(--muted); font-size: 14px; }
+.tag { font-size: 14px; font-weight: 600; padding: 4px 12px; background: var(--stage); color: var(--stage-ink); white-space: nowrap; }
+.tag.later { background: var(--surface-2); color: var(--ink); }
+.dec-list li:nth-child(even) .tag.later { background: var(--bg); }
+
+/* rodapé de blocos */
+.tiles { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; padding: 10px; }
+.tile { background: var(--surface); padding: 24px; min-height: 220px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+.t-state { grid-column: 1 / 5; }
+.t-state p:first-child { font-size: 24px; line-height: 1.25; }
+.t-state p:last-child, .t-time small { font-size: 13px; color: var(--muted); }
+.t-nav { grid-column: 5 / 8; }
+.t-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 16px; }
+.t-nav a { text-decoration: none; }
+.t-nav a:hover { text-decoration: underline; }
+.t-time { grid-column: 8 / 10; }
+.t-time b { font-size: 28px; font-weight: 600; }
+.t-file { grid-column: 10 / -1; }
+.t-file code { font-size: 14px; word-break: break-all; background: var(--bg); }
+.t-word { grid-column: 1 / 9; min-height: 320px; background: var(--stage); color: var(--stage-ink); align-items: center; justify-content: center; }
+.t-word span { font-family: var(--font-display); font-weight: 700; font-size: clamp(88px, 10vw, 168px); letter-spacing: -0.05em; line-height: 1; }
+.t-cta { grid-column: 9 / -1; min-height: 320px; background: var(--accent); color: var(--accent-ink); text-decoration: none; transition: filter .2s; }
+.t-cta:hover { filter: brightness(1.08); }
+.t-cta p { font-size: 28px; font-weight: 600; line-height: 1.15; }
+.t-cta svg { align-self: flex-end; width: 64px; height: 64px; transition: transform .25s var(--ease); }
+.t-cta:hover svg { transform: translate(4px, -4px); }
+
+/* movimento */
+.shutter { animation: shutter 1.1s var(--ease) both; }
+.shutter .panel { animation: settle 1.1s var(--ease) both; }
+@keyframes shutter { from { clip-path: polygon(0 100%, 0 100%, 100% 100%, 100% 100%, 0 100%); } to { clip-path: polygon(0 72px, 72px 0, 100% 0, 100% 100%, 0 100%); } }
+@keyframes settle { from { transform: scale(1.06) translateY(24px); } to { transform: none; } }
+.rise { transition: transform .7s var(--ease), opacity .7s var(--ease); }
+.js .rise:not(.in) { transform: translateY(24px); opacity: .25; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .js .rise:not(.in) { transform: none; opacity: 1; }
+  html { scroll-behavior: auto; }
+}
+
+/* telas estreitas */
+@media (max-width: 900px) {
+  .stage-row { margin-top: 40px; display: block; }
+  .stage { margin-inline: calc(-1 * var(--margin)); padding: 40px 16px 0; clip-path: polygon(0 48px, 72px 0, 100% 0, 100% 100%, 0 100%); }
+  @keyframes shutter { from { clip-path: polygon(0 100%, 0 100%, 100% 100%, 100% 100%, 0 100%); } to { clip-path: polygon(0 48px, 72px 0, 100% 0, 100% 100%, 0 100%); } }
+  .apps { grid-template-columns: 1fr; }
+  .intro .col { margin-left: 0; }
+  .flows-body { grid-template-columns: 1fr; gap: 16px; }
+  .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--bg); padding-block: 8px; }
+  .tab { min-height: 56px; padding: 10px; font-size: 14px; }
+  .tab small { display: none; }
+  .band { grid-template-columns: 1fr; gap: 4px; padding: 16px; }
+  .band .out { text-align: left; }
+  .bars { grid-template-columns: 1fr; height: auto; gap: 6px; padding-bottom: 40px; }
+  .bar { height: 40px !important; width: 100%; background: none; flex-direction: row; justify-content: flex-start; gap: 12px; align-items: center; padding: 0 12px; isolation: isolate; }
+  .bar::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--surface-2); z-index: -1; }
+  .bar.hi { background: none; color: var(--ink); }
+  .bar.hi::before { background: var(--accent); }
+  .bar.hi .v { color: var(--accent-ink); }
+  .bar:hover, .bar:focus-visible { background: none; color: var(--ink); }
+  .bar .l { margin: 0; font-size: 14px; }
+  .bar .v { font-size: 16px; }
+  .big { font-size: 26vw; }
+  .big-claim { font-size: 20px; }
+  .issues-grid { display: block; }
+  .answer { display: none; }
+  .q[aria-selected="true"] + .inline-answer { display: block; padding: 4px 0 14px 22px; font-size: 20px; line-height: 1.35; }
+  .inline-answer .where { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .plan-col { margin-left: 0; }
+  .resp { margin-left: 0; }
+  .ex.final .resp { width: auto; }
+  .decisions { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .tile { grid-column: auto; min-height: 160px; padding: 20px; }
+  .t-word { grid-column: 1 / -1; min-height: 160px; }
+  .t-word span { font-size: 20vw; }
+  .t-cta { grid-column: 1 / -1; min-height: 160px; }
+  .t-state { grid-column: 1 / -1; }
+  .t-state p:first-child { font-size: 20px; }
+}
+</style>
+
+<div class="wrap">
+  <nav class="nav" aria-label="Seções">
+    <a class="wordmark" href="#topo" aria-label="AK Central, início">
+      <svg viewBox="0 0 44 20" aria-hidden="true"><rect width="20" height="20" fill="#03354c"/><rect x="24" width="20" height="20" fill="#c1272d"/></svg>
+      AK Central
+    </a>
+    <ul>
+      <li><a href="#fluxos">Fluxos</a></li>
+      <li><a href="#repeticao">Repetição</a></li>
+      <li><a href="#problemas">Problemas</a></li>
+      <li><a href="#plano">Plano</a></li>
+    </ul>
+  </nav>
+
+  <header class="hero" id="topo">
+    <h1 class="rise">Três fluxos, um programa</h1>
+    <p class="lead rise">Análise ponto a ponto dos fluxos de planilhas da Almeida Kruger, feita em 13/10/2026, e o plano para reuni-los no AK Central.</p>
+    <a class="btn rise" href="#problemas">Ver os problemas encontrados</a>
+  </header>
+</div>
+
+<div class="wrap stage-row">
+  <div class="stage shutter">
+    <p class="stage-cap">Simulação do painel do AK Central. Clique em "Próximo passo" para ver a base do dia liberar os apps.</p>
+    <div class="panel" data-ui id="painel">
+      <div class="panel-head">
+        <div><strong>Base do dia</strong><br><span>Entrada · 13/10/2026</span></div>
+        <span class="badge" id="status-badge">Aguardando validação</span>
+      </div>
+      <ol class="steps">
+        <li class="step" id="s1"><span class="dot" aria-hidden="true"></span>
+          <div><b>Validar a base</b><small>Produção, FVE AK e JGK, Usuários, Parcial2, Credenciamento</small>
+            <div class="checks" id="checks" hidden>
+              <span class="badge ok">Produção P01–P10</span><span class="badge ok">FVE F01–F09</span><span class="badge ok">Usuários U01–U11</span><span class="badge ok">Parcial2 Q00–Q05</span><span class="badge ok">Credenciamento C00–C07</span><span class="badge ok">Cruzamentos X01–X05</span><span class="badge warn">Histórico H00–H06</span>
+            </div>
+          </div><span class="badge" id="b1">Pendente</span></li>
+        <li class="step" id="s2"><span class="dot" aria-hidden="true"></span>
+          <div><b>Auditar o laudo</b><small>Segunda camada: investiga os alertas e decide liberar ou segurar</small></div><span class="badge" id="b2">Pendente</span></li>
+        <li class="step" id="s3"><span class="dot" aria-hidden="true"></span>
+          <div><b>Distribuir</b><small>6 destinos, com backup e conferência de SHA</small></div><span class="badge" id="b3">Pendente</span></li>
+      </ol>
+      <div class="apps">
+        <div class="app" aria-disabled="true" data-app><b>Boletim Supervisores</b><small>Gatilho, Zerados, Pontos</small><br><span class="badge">Bloqueado</span></div>
+        <div class="app" aria-disabled="true" data-app><b>Fluxos VBA</b><small>6 planilhas por coordenador</small><br><span class="badge">Bloqueado</span></div>
+        <div class="app" aria-disabled="true" data-app><b>Relatório Diária</b><small>Comparativo e forecast</small><br><span class="badge">Bloqueado</span></div>
+      </div>
+      <div class="panel-foot">
+        <button class="ui-btn primary" id="next" type="button">Próximo passo</button>
+        <button class="ui-btn" id="reset" type="button">Recomeçar</button>
+        <span class="foot-note" id="note">Passo 0 de 3</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="wrap intro" aria-label="Sobre a análise">
+  <div class="col rise">
+    <p>Hoje a operação diária depende de quatro programas separados, cada um com a sua porta, o seu jeito de ler as mesmas planilhas e as suas regras.</p>
+    <p>A análise leu o código de todos eles linha a linha, sem executar nada e sem alterar nenhum arquivo em produção.</p>
+    <p>Foram quatro frentes em paralelo: o Painel Central, o Boletim Supervisores, os fluxos VBA e o Relatório Diária.</p>
+    <p>O resultado é um mapa do que cada um faz, onde eles se repetem, o que está quebrado e como juntá-los num executável só.</p>
+  </div>
+</section>
+
+<section class="wrap flows" id="fluxos">
+  <div class="head-row rise">
+    <h2><span>O que roda</span>hoje, em cada porta</h2>
+  </div>
+  <div class="flows-body">
+    <div class="tabs" role="tablist" aria-label="Programas">
+      <button class="tab" role="tab" aria-selected="true" aria-controls="bandas" data-tab="0" id="tab0">Painel<small>porta 5070</small></button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="bandas" data-tab="1" id="tab1">Supervisores<small>porta 5151</small></button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="bandas" data-tab="2" id="tab2">Fluxos VBA<small>porta 5000</small></button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="bandas" data-tab="3" id="tab3">Diária<small>porta 8050</small></button>
+    </div>
+    <div>
+      <div class="bands" id="bandas" role="tabpanel" aria-live="polite"></div>
+      <p class="panel-sum" id="band-sum"></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap stats" id="repeticao">
+  <p class="big tab-nums rise">30</p>
+  <p class="big-claim rise">cópias da mesma lógica, em lugares diferentes</p>
+  <p class="big-note rise">Cada barra é uma regra que existe em mais de um programa. Quando uma cópia muda e a outra não, os números deixam de bater.</p>
+  <div class="bars" data-ui role="list" aria-label="Cópias por lógica"></div>
+</section>
+
+<section class="wrap issues" id="problemas">
+  <h2 class="rise" style="font-size: var(--step-head)">O que está errado agora</h2>
+  <div class="issues-grid">
+    <ul class="q-list" role="tablist" aria-label="Problemas"><li class="first">Escolha um problema</li></ul>
+    <div class="answer" aria-live="polite">
+      <p class="sev" id="a-sev"></p>
+      <p id="a-text"></p>
+      <p class="where" id="a-where"></p>
+    </div>
+  </div>
+</section>
+
+<section class="plan" id="plano">
+  <div class="wrap">
+    <div class="plan-col">
+      <h2 class="rise">Fase 1: um executável só</h2>
+      <div class="ex rise">
+        <p>Primeiro, um programa abre tudo.</p>
+        <div class="call"><button class="copy" type="button" data-copy="AK_Central.exe">Copiar</button><pre><code>AK_Central.exe</code></pre></div>
+        <div class="resp" data-ui>
+          <div class="mini">
+            <div class="mini-row"><b>Painel em uma porta</b><span class="badge ok">Pronto</span></div>
+            <div class="mini-row"><span>Python 3.14 e todas as bibliotecas dentro do programa</span></div>
+            <div class="mini-row"><span>Caminhos de pastas num config.json, fora do código</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ex rise">
+        <p>Depois, a base passa por duas checagens.</p>
+        <div class="call"><button class="copy" type="button" data-copy="Validar → Auditar → Distribuir">Copiar</button><pre><code>Validar → Auditar → Distribuir</code></pre></div>
+        <div class="resp" data-ui>
+          <div class="mini">
+            <div class="mini-row"><b>Laudo do validador</b><span class="badge ok">Aprovado</span></div>
+            <div class="mini-row"><b>Veredito do auditor</b><span class="badge ok">Liberar</span></div>
+            <div class="mini-row"><b>Distribuição feita hoje</b><span class="badge ok">6 de 6 destinos</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ex final rise">
+        <p>Só então os apps abrem, a partir das pastas de sempre.</p>
+        <div class="call"><button class="copy" type="button" data-copy="AK_Central.exe --run Menu_Principal.py">Copiar</button><pre><code>AK_Central.exe --run Menu_Principal.py</code></pre></div>
+        <div class="resp" data-ui>
+          <div class="mini table-scroll">
+            <table>
+              <thead><tr><th>App</th><th>Código que roda</th><th>Situação</th></tr></thead>
+              <tbody>
+                <tr><td>Boletim Supervisores</td><td>Fluxo Supervisores, sem alteração</td><td><span class="badge ok">Liberado</span></td></tr>
+                <tr><td>Fluxos VBA</td><td>Hub Satanica, 6 planilhas (sem o Capacity)</td><td><span class="badge ok">Liberado</span></td></tr>
+                <tr><td>Relatório Diária</td><td>Cópia do Fluxo Planilhas, com as melhorias</td><td><span class="badge ok">Liberado</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="phase2 rise">
+        <p><strong>Fase 2, depois.</strong> Um núcleo comum com as regras oficiais, e os 6 fluxos VBA reescritos em Python, sem depender do Excel. Cada parte nova é comparada com o resultado do fluxo antigo no mesmo dia antes de substituí-lo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap decisions" id="decisoes">
+  <h2 class="rise">O que já foi decidido</h2>
+  <ul class="dec-list rise">
+    <li><div><b>Começar pela Fase 1</b><small>Empacotar o que existe, sem alterar os fluxos</small></div><span class="tag">Decidido</span></li>
+    <li><div><b>Comparativo da pasta Fluxo Planilhas</b><small>A cópia com o card de distância para crescer e o Remoto por consultor</small></div><span class="tag">Decidido</span></li>
+    <li><div><b>Capacity fora do executável</b><small>Continua sendo rodado à parte</small></div><span class="tag">Decidido</span></li>
+    <li><div><b>Senha do e-mail fora do código</b><small>Será trocada mais adiante e guardada no cofre do Windows</small></div><span class="tag later">Depois</span></li>
+    <li><div><b>Regras oficiais divergentes</b><small>Gatilho, férias, conta aberta e Remoto: definir na Fase 2</small></div><span class="tag later">Depois</span></li>
+  </ul>
+</section>
+
+<footer class="tiles">
+  <div class="tile t-state"><p>Nenhum arquivo em produção foi alterado nesta análise.</p><p>Documento interno da Almeida Kruger.</p></div>
+  <div class="tile t-nav"><ul><li><a href="#fluxos">Fluxos</a></li><li><a href="#repeticao">Repetição</a></li><li><a href="#problemas">Problemas</a></li><li><a href="#plano">Plano</a></li><li><a href="#decisoes">Decisões</a></li></ul></div>
+  <div class="tile t-time"><small>Análise feita em</small><b class="tab-nums">13/10/2026</b></div>
+  <div class="tile t-file"><small>Relatório completo</small><code>Fluxo VBA Teste\Executavel Unico\ANALISE_FLUXOS.md</code></div>
+  <div class="tile t-word"><span>AK Central</span></div>
+  <a class="tile t-cta" href="#topo"><p>Voltar ao painel</p>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 50 L50 14 M22 14 H50 V42" fill="none" stroke="currentColor" stroke-width="4"/></svg></a>
+</footer>
+
+<script>
+document.documentElement.classList.add('js');
+
+/* ---------- fluxos ---------- */
+const FLUXOS = [
+  { sum: 'Criado em 09/10. Valida e distribui a base do dia e abre os outros apps. É a base do AK Central.', bands: [
+    ['Validar', 'Laudo da base do dia', '56 verificações em 7 grupos, de P01 a H06', 'laudo .json e .md'],
+    ['Distribuir', 'Copia para 6 destinos', 'Só com laudo aprovado; backup e cópia atômica', '6 pastas dos fluxos'],
+    ['Pré-voo', 'Confere o Power Query', 'Lê as fontes dentro do .xlsm sem abrir o Excel', 'falta, antigo ou ok'],
+    ['Abrir', 'Inicia os 3 apps', 'Cada um num processo e numa porta próprios', 'janelas separadas'] ]},
+  { sum: 'Gera os boletins de supervisores, coordenadores e empresa. É o único que envia e-mail sozinho.', bands: [
+    ['Gerar', 'Gatilho', 'Classificação dos 3 meses anteriores e meta do mês', 'PDF por supervisor'],
+    ['Gerar', 'Zerados', 'Quem não indicou no mês e o selo de conta aberta', 'PDF e planilha do selo'],
+    ['Gerar', 'Pontos e Produção', 'Pontos M0/M1 e o funil do parceiro nos últimos 30 dias', 'PDF e HTML'],
+    ['Gerar', 'Comparativo', 'Mês atual contra o mesmo número de dias úteis do anterior', 'PDF e HTML'],
+    ['Enviar', 'Disparo por e-mail', 'Agrupa anexos por pessoa e manda um resumo no fim', 'Office365 (SMTP)'] ]},
+  { sum: 'Consolida as respostas dos coordenadores, atualiza as planilhas no Excel e devolve um arquivo para cada um no OneDrive.', bands: [
+    ['Ler', 'Respostas do OneDrive', 'Junta tudo que os coordenadores preencheram no mês', 'Resposta Comercial'],
+    ['Excel', 'Atualizar e rodar macro', 'RefreshAll do Power Query e separação por coordenador', 'um .xlsx por pessoa'],
+    ['Copiar', 'Devolver ao OneDrive', 'Pede confirmação e sobrescreve a pasta de cada um', 'Intranet AK'],
+    ['Fluxos', '6 planilhas no hub', 'Abertura, Ativação, Não Digitados, Credenciamento, Confirmação, Fora SLA', 'Capacity fica de fora'] ]},
+  { sum: 'Monta o Comparativo do mês com previsão de fechamento. O e-mail ao CEO é escrito à parte, a partir do resumo.', bands: [
+    ['Gerar', 'Comparativo do mês', 'Visão geral, uma aba por coordenação e o Remoto', 'HTML e resumo .json'],
+    ['Prever', 'Forecast', 'Cinco métodos combinados com pesos do histórico', 'forecast_results.json'],
+    ['Manual', 'Zerados', 'Sem botão: só roda pelo terminal', 'HTML'],
+    ['Apagar', 'Limpar saídas', 'Remove os dashboards e resumos gerados', 'pasta Saida'] ]}
+];
+const tabs = document.querySelectorAll('.tab');
+const bandas = document.getElementById('bandas');
+const bandSum = document.getElementById('band-sum');
+function showTab(i) {
+  tabs.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; });
+  bandas.setAttribute('aria-labelledby', 'tab' + i);
+  bandas.innerHTML = FLUXOS[i].bands.map(b => `<div class="band"><span class="kind">${b[0]}</span><div><b>${b[1]}</b><small>${b[2]}</small></div><span class="out">${b[3]}</span></div>`).join('');
+  bandSum.textContent = FLUXOS[i].sum;
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => showTab(i));
+  t.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); const n = (i + 1) % tabs.length; showTab(n); tabs[n].focus(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); const n = (i + tabs.length - 1) % tabs.length; showTab(n); tabs[n].focus(); }
+  });
+});
+showTab(0);
+
+/* ---------- barras ---------- */
+const BARS = [
+  ['Separar por coordenador', 6, '6 macros VBA idênticas'],
+  ['Ler o FVE', 5, 'Supervisores, Diária e 3 consultas'],
+  ['Usuários por data', 5, 'Supervisores, Diária duas vezes e 2 consultas'],
+  ['Ler a Produção', 3, 'Supervisores, Diária e Ativação'],
+  ['Produção PJ sem duplicar', 3, '3 consultas Power Query'],
+  ['Dias úteis e feriados', 3, 'Supervisores, Diária e validador'],
+  ['Time ativo', 3, '3 definições diferentes'],
+  ['Gatilho', 2, 'Supervisores e Diária, com regras diferentes']
+];
+const max = 6;
+const barsEl = document.querySelector('.bars');
+barsEl.innerHTML = BARS.map((b, i) => `<button type="button" role="listitem" class="bar${i === 0 ? ' hi' : ''}" style="--h:${(b[1] / max * 100).toFixed(1)}%;--w:${(b[1] / max * 100).toFixed(1)}%" title="${b[2]}" aria-label="${b[0]}: ${b[1]} cópias. ${b[2]}"><span class="v tab-nums">${b[1]}</span><span class="l">${b[0]}</span></button>`).join('');
+
+/* ---------- problemas ---------- */
+const ISSUES = [
+  ['critico', 'Não Digitados provavelmente parado', 'A consulta procura o arquivo "FVE JGK.csv", mas na pasta ele se chama "FVE - JGK.csv". Sem esse arquivo, a planilha inteira deixa de atualizar.', 'Fluxos VBA · consulta Power Query do Não Digitados. Herança da migração do PC anterior.'],
+  ['critico', 'Senha do e-mail gravada no código', 'A conta que dispara os boletins tem usuário e senha escritos num arquivo do Boletim Supervisores. Qualquer cópia da pasta leva a senha junto.', 'Boletim Supervisores · decisão: trocar a senha mais adiante e guardá-la no cofre de credenciais do Windows.'],
+  ['critico', 'Coordenadores podem receber dados velhos', 'Se a atualização do Power Query falha ou passa de 120 segundos, o hub segue em frente e distribui a planilha do dia anterior.', 'Fluxos VBA · hub da porta 5000. O pré-voo só pega fonte faltando ou antiga, não erro na consulta.'],
+  ['critico', 'Linhas duplicadas no Pendente de Abertura', 'As respostas são juntadas sem tirar repetidos e voltam para a planilha, que dobra a cada ciclo: 1.383 CNPJs viraram 2.356 linhas.', 'Fluxos VBA · diagnosticado em 08/10, correção ainda não aplicada.'],
+  ['critico', 'Base copiada sem passar pela validação', 'Parte da base de 13/10 foi copiada à mão para as pastas dos fluxos, sem laudo, e a distribuição de hoje vai travar por um arquivo a mais na Entrada.', 'Painel Central · pasta Entrada e registro de distribuições.'],
+  ['importante', 'Virada de ano no Comparativo', 'Em janeiro, o "mês anterior" vira dezembro do mesmo ano, que ainda não aconteceu. A comparação sai zerada.', 'Relatório Diária · cálculo da janela do mês anterior.'],
+  ['importante', 'Previsão ignora o mês escolhido', 'Ao gerar o Comparativo de outro mês, a previsão continua sendo a do mês atual, sem aviso na tela.', 'Relatório Diária · o forecast roda sem receber o mês.'],
+  ['importante', 'Gatilho soma pontos cancelados', 'A classificação dos 3 meses soma os pontos sem olhar o status, então contas canceladas ajudam a bater a meta.', 'Boletim Supervisores · classificação do gatilho, que também compara pessoas pelo nome.'],
+  ['importante', 'Fora SLA perde CNPJs', 'CNPJs que começam com zero não casam com a Produção e aparecem como fora do prazo e sem coordenador. A consulta também não lê o FVE da JGK.', 'Fluxos VBA · consulta do Contas Fora SLA.'],
+  ['importante', 'Mesmas regras, contas diferentes', 'Férias, conta aberta, Remoto e Regra 1 do gatilho são calculados de jeitos diferentes em cada programa.', 'Todos · a definir como regra oficial na Fase 2.']
+];
+const qList = document.querySelector('.q-list');
+ISSUES.forEach((it, i) => {
+  const li = document.createElement('li');
+  li.innerHTML = `<button class="q" type="button" role="tab" data-sev="${it[0]}" aria-selected="false" id="q${i}">${it[1]}</button><div class="inline-answer">${it[2]}<p class="where">${it[3]}</p></div>`;
+  qList.appendChild(li);
+});
+const qs = qList.querySelectorAll('.q');
+const aSev = document.getElementById('a-sev'), aText = document.getElementById('a-text'), aWhere = document.getElementById('a-where');
+function pick(i) {
+  qs.forEach((q, j) => q.setAttribute('aria-selected', String(i === j)));
+  const it = ISSUES[i];
+  aText.style.opacity = 0;
+  setTimeout(() => {
+    aSev.textContent = it[0] === 'critico' ? 'Crítico' : 'Importante';
+    aText.textContent = it[2];
+    aWhere.textContent = it[3];
+    aText.style.opacity = 1;
+  }, 150);
+}
+qs.forEach((q, i) => { q.addEventListener('click', () => pick(i)); q.addEventListener('mouseenter', () => { if (matchMedia('(min-width: 901px)').matches) pick(i); }); q.addEventListener('focus', () => pick(i)); });
+aSev.textContent = 'Crítico'; aText.textContent = ISSUES[0][2]; aWhere.textContent = ISSUES[0][3]; qs[0].setAttribute('aria-selected', 'true');
+
+/* ---------- painel simulado ---------- */
+let step = 0, busy = false;
+const badge = document.getElementById('status-badge'), note = document.getElementById('note'), nextBtn = document.getElementById('next');
+const STEPS = [
+  { id: 's1', b: 'b1', done: ['ok', 'Aprovado'], status: ['ok', 'Laudo aprovado'], after: () => { document.getElementById('checks').hidden = false; } },
+  { id: 's2', b: 'b2', done: ['ok', 'Liberar'], status: ['ok', 'Auditor liberou'] },
+  { id: 's3', b: 'b3', done: ['ok', '6 de 6'], status: ['ok', 'Base distribuída'], after: () => {
+      document.querySelectorAll('[data-app]').forEach(a => { a.setAttribute('aria-disabled', 'false'); const bd = a.querySelector('.badge'); bd.className = 'badge ok'; bd.textContent = 'Liberado'; });
+    } }
+];
+function setBadge(el, kind, text) { el.className = 'badge' + (kind ? ' ' + kind : ''); el.textContent = text; }
+nextBtn.addEventListener('click', () => {
+  if (busy || step >= STEPS.length) return;
+  busy = true; nextBtn.disabled = true;
+  const s = STEPS[step], li = document.getElementById(s.id);
+  li.classList.add('run'); setBadge(document.getElementById(s.b), '', 'Rodando');
+  setTimeout(() => {
+    li.classList.remove('run'); li.classList.add('done');
+    setBadge(document.getElementById(s.b), ...s.done); setBadge(badge, ...s.status);
+    if (s.after) s.after();
+    step++; note.textContent = 'Passo ' + step + ' de 3';
+    busy = false; nextBtn.disabled = step >= STEPS.length;
+    if (step >= STEPS.length) nextBtn.textContent = 'Tudo liberado';
+  }, 900);
+});
+document.getElementById('reset').addEventListener('click', () => {
+  step = 0; busy = false; nextBtn.disabled = false; nextBtn.textContent = 'Próximo passo'; note.textContent = 'Passo 0 de 3';
+  setBadge(badge, '', 'Aguardando validação'); document.getElementById('checks').hidden = true;
+  STEPS.forEach(s => { document.getElementById(s.id).classList.remove('done', 'run'); setBadge(document.getElementById(s.b), '', 'Pendente'); });
+  document.querySelectorAll('[data-app]').forEach(a => { a.setAttribute('aria-disabled', 'true'); const bd = a.querySelector('.badge'); bd.className = 'badge'; bd.textContent = 'Bloqueado'; });
+});
+
+/* ---------- copiar ---------- */
+document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.copy;
+  const ok = () => { b.textContent = 'Copiado'; setTimeout(() => b.textContent = 'Copiar', 1400); };
+  try { navigator.clipboard.writeText(t).then(ok, () => { selectCode(b); }); } catch (e) { selectCode(b); }
+}));
+function selectCode(b) { const r = document.createRange(); r.selectNodeContents(b.parentElement.querySelector('code')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selecionado'; }
+
+/* ---------- entradas ---------- */
+const rises = document.querySelectorAll('.rise');
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  rises.forEach((el, i) => { el.style.transitionDelay = ((i % 4) * 75) + 'ms'; io.observe(el); });
+} else { rises.forEach(el => el.classList.add('in')); }
+</script>

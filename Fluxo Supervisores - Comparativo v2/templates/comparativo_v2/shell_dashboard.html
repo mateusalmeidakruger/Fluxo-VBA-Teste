@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ titulo }}</title>
+<style>
+{{ css_boletim|safe }}
+{% include 'comparativo_v2/_shell_estilo.html' %}
+</style>
+{% include 'comparativo_v2/_interacao.html' %}
+</head>
+<body>
+
+<div class="v2-shell-topo">
+  <div class="v2-shell-topo-in">
+    <div class="shell-tabs" role="tablist" aria-label="Visões do comparativo">
+      <button type="button" class="shell-tab active" role="tab" aria-selected="true" data-tab="geral">Geral</button>
+      {% for aba in abas %}
+      <button type="button" class="shell-tab" role="tab" aria-selected="false" data-tab="{{ aba.id }}">{{ aba.titulo }}</button>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% for aba in abas %}
+<div class="shell-filtros v2-shell-filtros" data-tab-filtros="{{ aba.id }}" hidden>
+  {% if aba.filtro_coordenador %}
+  <label class="v2-campo"><span class="v2-campo-rotulo">Coordenador</span>
+    <select class="sel-coord" data-aba="{{ aba.id }}">{{ aba.select_coord_html|safe }}</select>
+  </label>
+  {% endif %}
+  {% if aba.filtro_supervisor %}
+  <label class="v2-campo"><span class="v2-campo-rotulo">Supervisor</span>
+    <select class="sel-sup" data-aba="{{ aba.id }}">{{ aba.select_sup_html|safe }}</select>
+  </label>
+  {% endif %}
+  {% if aba.filtro_faixa %}
+  <label class="v2-campo"><span class="v2-campo-rotulo">Dias sem indicar</span>
+    <select class="sel-faixa" data-aba="{{ aba.id }}">{{ aba.select_faixa_html|safe }}</select>
+  </label>
+  {% endif %}
+  <button type="button" class="shell-limpar" data-aba="{{ aba.id }}">Limpar filtro</button>
+</div>
+{% endfor %}
+
+<div class="shell-panel" data-panel="geral">
+{{ geral_html|safe }}
+</div>
+
+{% for aba in abas %}
+<div class="shell-panel" data-panel="{{ aba.id }}" hidden>
+  <div class="v2-pagina v2-aba">
+    {% if aba.banner_html %}
+    {{ aba.banner_html|safe }}
+    {% endif %}
+    <section class="v2-bloco v2-equipe">
+      <h2 class="v2-titulo">{{ aba.titulo }}</h2>
+      <div class="v2-lista-topo">
+        <p class="v2-sub"><span data-v2-n>0</span> {{ aba.rotulo_plural or 'linhas' }} na lista, <span class="v2-ordem-desc">pior projeção de contas primeiro</span></p>
+        {% include 'comparativo_v2/_ordenar.html' %}
+      </div>
+      <div class="v2-tabela-wrap">
+        <table class="v2-tabela tabela-dashboard" data-aba="{{ aba.id }}">
+          <thead>{{ aba.thead_html|safe }}</thead>
+          <tbody>{{ aba.linhas_html|safe }}</tbody>
+        </table>
+      </div>
+      <p class="v2-vazio" hidden>Nenhuma linha com esse filtro. Toque em “Limpar filtro” para ver todas.</p>
+    </section>
+  </div>
+</div>
+{% endfor %}
+
+<script>
+/* Lógica de abas/filtros copiada de templates/dashboard_shell.html (v1). O que
+   muda: a soma, o Total e o hero usam window.V2 (_interacao.html), com a
+   marcação do v2 (seta SVG + sinal, 1 casa, "novo"), e a ordem das linhas é a
+   do "Ordenar por" da aba (V2.ordena), mantendo o Total no fim. */
+function initShell(){
+  var tabButtons = document.querySelectorAll('.shell-tab');
+  var panels = document.querySelectorAll('.shell-panel');
+  var filtroBoxes = document.querySelectorAll('.shell-filtros');
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tab = btn.getAttribute('data-tab');
+      tabButtons.forEach(function(b){
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+      });
+      panels.forEach(function(p){ p.hidden = p.getAttribute('data-panel') !== tab; });
+      filtroBoxes.forEach(function(f){ f.hidden = f.getAttribute('data-tab-filtros') !== tab; });
+    });
+  });
+
+  // Filtra (mostra/esconde <tr> por data-sup/data-coord), reordena as linhas
+  // visíveis pela ordem escolhida e recalcula Total, hero e contagem — tudo
+  // derivado do que está na tela, então funciona com qualquer filtro.
+  function aplicarFiltroTabela(tabela){
+    var abaId = tabela.getAttribute('data-aba');
+    var selCoord = document.querySelector('.sel-coord[data-aba="' + abaId + '"]');
+    var selSup = document.querySelector('.sel-sup[data-aba="' + abaId + '"]');
+    var selFaixa = document.querySelector('.sel-faixa[data-aba="' + abaId + '"]');
+    var coord = selCoord ? selCoord.value : 'Todos';
+    var sup = selSup ? selSup.value : 'Todos';
+    var faixa = selFaixa ? selFaixa.value : 'Todos';
+
+    var todasLinhas = Array.from(tabela.querySelectorAll('tbody tr:not(.linha-total-dash)'));
+    todasLinhas.forEach(function(tr){
+      var okCoord = (coord === 'Todos') || (tr.getAttribute('data-coord') === coord);
+      var okSup = (sup === 'Todos') || (tr.getAttribute('data-sup') === sup);
+      var okFaixa = (faixa === 'Todos') || !tr.hasAttribute('data-faixa') || (tr.getAttribute('data-faixa') === faixa);
+      tr.hidden = !(okCoord && okSup && okFaixa);
+    });
+    var visiveis = todasLinhas.filter(function(tr){ return !tr.hidden; });
+
+    V2.ordena(tabela);
+    var linhaTotal = tabela.querySelector('tbody tr.linha-total-dash');
+    if (linhaTotal) V2.recalculaTotal(linhaTotal, visiveis);
+
+    var painel = tabela.closest('.shell-panel');
+    var hero = painel ? painel.querySelector('[data-v2-recalc]') : null;
+    if (hero) V2.recalculaHero(hero, visiveis);
+    if (painel) {
+      painel.querySelectorAll('[data-v2-n]').forEach(function(el){ el.textContent = V2.fmtInt(visiveis.length); });
+      var vazio = painel.querySelector('.v2-vazio');
+      if (vazio) vazio.hidden = visiveis.length > 0;
+    }
+
+    // Troca qual gráfico de dia-a-dia fica visível (ver
+    // render_interativo.monta_chart_switch): supervisor filtrado >
+    // coordenador filtrado > 'total'; sem painel próprio, cai no 'total'.
+    var chartSwitch = painel ? painel.querySelector('.chart-switch[data-aba="' + abaId + '"]') : null;
+    if (chartSwitch) {
+      var chave = (sup && sup !== 'Todos') ? ('sup:' + sup) : ((coord && coord !== 'Todos') ? ('coord:' + coord) : 'total');
+      var paineisChart = chartSwitch.querySelectorAll('.chart-panel');
+      var achouChave = Array.prototype.some.call(paineisChart, function(p){
+        return p.getAttribute('data-chart-key') === chave;
+      });
+      var chaveFinal = achouChave ? chave : 'total';
+      paineisChart.forEach(function(p){ p.hidden = p.getAttribute('data-chart-key') !== chaveFinal; });
+    }
+  }
+
+  var tabelas = document.querySelectorAll('.tabela-dashboard');
+  var selsCoord = document.querySelectorAll('.sel-coord');
+
+  // Com um coordenador filtrado, o <select> de supervisor da MESMA aba só
+  // mostra os supervisores dele (<optgroup data-coord>); se o supervisor
+  // escolhido não for dele, volta pra "Todos".
+  function aplicarCascataSup(coordValor, selSup){
+    var atual = selSup.value;
+    var aindaValido = (atual === 'Todos');
+    Array.from(selSup.querySelectorAll('optgroup')).forEach(function(og){
+      var mostra = (coordValor === 'Todos') || (og.getAttribute('data-coord') === coordValor);
+      og.hidden = !mostra;
+      if (mostra) {
+        Array.from(og.querySelectorAll('option')).forEach(function(opt){
+          if (opt.value === atual) aindaValido = true;
+        });
+      }
+    });
+    if (!aindaValido) selSup.value = 'Todos';
+  }
+
+  function sincronizarCascataDeTodos(){
+    document.querySelectorAll('.sel-sup').forEach(function(selSup){
+      var abaId = selSup.getAttribute('data-aba');
+      var selCoordDaAba = document.querySelector('.sel-coord[data-aba="' + abaId + '"]');
+      if (selCoordDaAba) aplicarCascataSup(selCoordDaAba.value, selSup);
+    });
+  }
+
+  tabelas.forEach(function(tabela){
+    aplicarFiltroTabela(tabela);
+    var abaId = tabela.getAttribute('data-aba');
+    document.querySelectorAll('.sel-coord[data-aba="' + abaId + '"], .sel-sup[data-aba="' + abaId + '"]')
+      .forEach(function(sel){ sel.addEventListener('change', function(){ aplicarFiltroTabela(tabela); }); });
+  });
+  sincronizarCascataDeTodos();
+
+  // Coordenador é o mesmo conceito em qualquer aba que tenha esse filtro.
+  selsCoord.forEach(function(sel){
+    sel.addEventListener('change', function(){
+      selsCoord.forEach(function(outro){ if (outro !== sel) outro.value = sel.value; });
+      sincronizarCascataDeTodos();
+      tabelas.forEach(aplicarFiltroTabela);
+    });
+  });
+
+  {% if sincroniza_supervisor %}
+  document.querySelectorAll('.sel-sup').forEach(function(sel){
+    sel.addEventListener('change', function(){
+      document.querySelectorAll('.sel-sup').forEach(function(outro){ if (outro !== sel) outro.value = sel.value; });
+      tabelas.forEach(aplicarFiltroTabela);
+    });
+  });
+  {% endif %}
+
+  document.querySelectorAll('.sel-faixa').forEach(function(sel){
+    sel.addEventListener('change', function(){
+      document.querySelectorAll('.sel-faixa').forEach(function(outro){ if (outro !== sel) outro.value = sel.value; });
+      tabelas.forEach(aplicarFiltroTabela);
+    });
+  });
+
+  document.querySelectorAll('.shell-limpar').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var abaId = btn.getAttribute('data-aba');
+      var selCoord = document.querySelector('.sel-coord[data-aba="' + abaId + '"]');
+      var selSup = document.querySelector('.sel-sup[data-aba="' + abaId + '"]');
+      var selFaixa = document.querySelector('.sel-faixa[data-aba="' + abaId + '"]');
+      {% if sincroniza_supervisor %}
+      document.querySelectorAll('.sel-sup').forEach(function(outro){ outro.value = 'Todos'; });
+      {% else %}
+      if (selSup) selSup.value = 'Todos';
+      {% endif %}
+      if (selFaixa) document.querySelectorAll('.sel-faixa').forEach(function(outro){ outro.value = 'Todos'; });
+      if (selCoord) {
+        selCoord.value = 'Todos';
+        selsCoord.forEach(function(outro){ outro.value = 'Todos'; });
+        sincronizarCascataDeTodos();
+      }
+      tabelas.forEach(aplicarFiltroTabela);
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', initShell);
+</script>
+
+</body>
+</html>

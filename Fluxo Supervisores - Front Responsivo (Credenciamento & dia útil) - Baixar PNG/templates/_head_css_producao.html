@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Produção Parceiro Santander · {{ titular_primeiro_nome }}</title>
+<style>
+{{ font_faces_css|safe }}
+:root{
+  --bg:#FAFAF8;--paper:#FFFFFF;--ink:#0A0F1E;--ink-2:#334155;--muted:#94A3B8;
+  --line:#E2E8F0;--line-soft:#F1F5F9;
+  --good:#15803D;--good-soft:#DCFCE7;--warn:#D97706;--warn-soft:#FEF3C7;--bad:#DC2626;--bad-soft:#FEE2E2;
+  --c-aberta:#166534;--c-banco:#155E75;--c-ak:#C2410C;--c-web:#6D28D9;--c-negada:#9F1239;
+  --ic-check:#16A34A;--ic-info:#2563EB;--ic-x:#DC2626;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',-apple-system,system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
+.num{font-feature-settings:"tnum","ss01";font-variant-numeric:tabular-nums}
+.page{max-width:1680px;margin:0 auto;background:var(--paper);min-height:100vh}
+
+/* ─── Banner ─── */
+.banner{position:relative;overflow:hidden;background:linear-gradient(135deg,#0B1027 0%,#1E1B4B 60%,#2D1B4B 100%);color:#fff;padding:34px 48px 28px}
+.banner-grid{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.banner .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;width:100%}
+.banner .tag{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;font-weight:600;color:rgba(255,255,255,0.65)}
+.banner .tag::before{content:"";display:inline-block;width:7px;height:7px;background:#F59E0B;border-radius:50%;box-shadow:0 0 0 4px rgba(245,158,11,0.22),0 0 12px rgba(245,158,11,0.6)}
+.banner .date{font-size:11px;font-weight:600;color:rgba(255,255,255,0.55);letter-spacing:0.14em;text-transform:uppercase}
+.banner h1{font-size:40px;line-height:0.98;letter-spacing:-0.04em;font-weight:800;color:#fff}
+.banner h1 .light{font-weight:500;color:rgba(255,255,255,0.55)}
+.banner .epigraph{font-size:13px;color:rgba(255,255,255,0.78);font-weight:500;margin-top:12px;letter-spacing:-0.005em;line-height:1.45;max-width:620px}
+.banner .epigraph b{color:#fff;font-weight:700}
+
+/* ─── Barra de filtro ─── */
+.filtro-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 56px;background:var(--bg);border-bottom:1px solid var(--line)}
+.filtro-bar label{display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.filtro-bar select,.filtro-bar input[type="text"],.filtro-bar input[type="date"]{font:600 13px 'Inter',sans-serif;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-width:140px;max-width:280px}
+.filtro-bar select{cursor:pointer}
+.filtro-bar input[type="text"]::placeholder{color:var(--muted);font-weight:500}
+.filtro-bar select:focus,.filtro-bar input[type="text"]:focus,.filtro-bar input[type="date"]:focus{outline:2px solid var(--ic-info)}
+.filtro-limpar{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink-2);font:600 12px 'Inter',sans-serif;padding:8px 14px;border-radius:8px;cursor:pointer;align-self:flex-end}
+.filtro-limpar:hover{border-color:var(--muted)}
+.btn-extrair{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--good);background:var(--good-soft);color:var(--good);font:700 12px 'Inter',sans-serif;padding:8px 14px;border-radius:8px;cursor:pointer;align-self:flex-end}
+.btn-extrair:hover{background:var(--good);color:#fff}
+.filtro-contador{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;align-self:flex-end}
+.filtro-contador b{color:var(--ink)}
+
+/* ─── Seções ─── */
+.section{padding:32px 56px 48px}
+
+/* ─── Barra de ordenação ─── */
+.ordem-bar{display:flex;justify-content:flex-end;margin-bottom:10px}
+
+/* cards de totais por status (mesmo estilo do Zerados) */
+.status-cards{display:flex;gap:8px;margin-bottom:20px}
+.s-card{flex:1;padding:10px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center}
+.s-card .s-lbl{font-size:8px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:var(--muted);margin-bottom:3px}
+.s-card .s-val{font-size:18px;font-weight:800;letter-spacing:-0.02em}
+.s-card .s-pct{font-size:9px;font-weight:500;color:var(--muted);margin-top:1px}
+.s-card.card-total{border-color:var(--line)} .s-card.card-total .s-val{color:var(--ink)}
+.s-card.card-aberta{border-color:rgba(22,101,52,0.25);background:rgba(22,101,52,0.03)} .s-card.card-aberta .s-val{color:var(--c-aberta)}
+.s-card.card-banco{border-color:rgba(21,94,117,0.25);background:rgba(21,94,117,0.03)} .s-card.card-banco .s-val{color:var(--c-banco)}
+.s-card.card-ak{border-color:rgba(194,65,12,0.25);background:rgba(194,65,12,0.03)} .s-card.card-ak .s-val{color:var(--c-ak)}
+.s-card.card-web{border-color:rgba(109,40,217,0.25);background:rgba(109,40,217,0.03)} .s-card.card-web .s-val{color:var(--c-web)}
+.s-card.card-negada{border-color:rgba(159,18,57,0.25);background:rgba(159,18,57,0.03)} .s-card.card-negada .s-val{color:var(--c-negada)}
+
+/* ─── Tabela ─── */
+.tbl-wrap{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl thead th{text-align:center;padding:10px 8px;font-size:9px;letter-spacing:0.06em;text-transform:uppercase;font-weight:700;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl thead th.l{text-align:left;padding-left:16px}
+.tbl thead th.sortable{cursor:pointer;user-select:none}
+.tbl thead th.sortable:hover{color:var(--ink-2)}
+.tbl thead th.sortable .seta{display:inline-block;margin-left:3px;opacity:0.35;font-size:8px}
+.tbl thead th.sortable.sort-asc .seta,.tbl thead th.sortable.sort-desc .seta{opacity:1;color:var(--ic-info)}
+.tbl thead th.sortable.sort-asc .seta::after{content:"▲"}
+.tbl thead th.sortable.sort-desc .seta::after{content:"▼"}
+.tbl thead th.sortable:not(.sort-asc):not(.sort-desc) .seta::after{content:"▲▼"}
+.tbl tbody td{padding:9px 8px;text-align:center;border-bottom:1px solid var(--line-soft);vertical-align:middle;font-size:12.5px}
+.tbl tbody tr:last-of-type td{border-bottom:none}
+.tbl tbody tr:hover td{background:var(--bg)}
+.tbl td.l{text-align:left;padding-left:16px;font-weight:600;color:var(--ink)}
+.tbl td.num{font-feature-settings:"tnum";font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.tbl td.representante{max-width:240px;white-space:normal;word-break:break-word;line-height:1.35}
+
+/* ─── Ícone de status (check/info/x), igual ao app do Santander ─── */
+.status-cell{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.status-cell svg{flex-shrink:0}
+.status-cell svg.ic-check circle{fill:var(--ic-check)}
+.status-cell svg.ic-info circle{fill:var(--ic-info)}
+.status-cell svg.ic-x circle{fill:var(--ic-x)}
+
+/* ─── Coluna de detalhe (seta) e linha expansível ─── */
+.tbl th.toggle-col,.tbl td.toggle-col{width:32px;padding:6px}
+.btn-toggle-detalhe{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--muted);width:22px;height:22px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform 0.15s ease}
+.btn-toggle-detalhe:hover{color:var(--ink-2);border-color:var(--muted)}
+.tbl tbody tr.row-main.expandida .btn-toggle-detalhe{transform:rotate(180deg);color:var(--ic-info);border-color:var(--ic-info)}
+.tbl tbody tr.row-detail td{background:var(--bg);text-align:left;padding:0;border-bottom:1px solid var(--line-soft)}
+.detalhe-rep{display:flex;gap:32px;padding:12px 16px}
+.detalhe-item{display:flex;flex-direction:column;gap:2px}
+.detalhe-lbl{font-size:9px;letter-spacing:0.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.detalhe-val{font-size:12.5px;font-weight:600;color:var(--ink)}
+/* ─── Card de mudança de status (detalhe expansível) ─── */
+.card-mudanca{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;border-left:4px solid;margin-left:auto}
+.card-mud-progresso{border-color:var(--good);background:var(--good-soft)}
+.card-mud-regressao{border-color:var(--warn);background:var(--warn-soft)}
+.card-mud-perdido{border-color:var(--bad);background:var(--bad-soft)}
+.card-mud-novo{border-color:var(--ic-info);background:#DBEAFE}
+.card-mud-badge .badge-mudanca{width:28px;height:28px;font-size:14px;margin-right:0}
+.card-mud-body{display:flex;flex-direction:column;gap:2px}
+.card-mud-tipo{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em}
+.card-mud-progresso .card-mud-tipo{color:var(--good)}
+.card-mud-regressao .card-mud-tipo{color:var(--warn)}
+.card-mud-perdido .card-mud-tipo{color:var(--bad)}
+.card-mud-novo .card-mud-tipo{color:var(--ic-info)}
+.card-mud-flow{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.card-mud-seta{color:var(--muted);font-size:16px;font-weight:400}
+.card-mud-anterior{opacity:0.7}
+.card-mud-atual{font-weight:700}
+
+/* ─── Footer ─── */
+.footer{padding:36px 56px 48px;background:var(--bg);border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.6}
+.footer .row{display:flex;justify-content:space-between;align-items:center}
+.footer .ak{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:-0.02em}
+.footer .ak em{font-style:normal;color:var(--ic-info)}
+
+/* ─── Badge de mudança de status ─── */
+.badge-mudanca{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:10px;font-weight:700;margin-right:5px;flex-shrink:0;vertical-align:middle}
+.badge-progresso{background:var(--good-soft);color:var(--good)}
+.badge-regressao{background:var(--warn-soft);color:var(--warn)}
+.badge-perdido{background:var(--bad-soft);color:var(--bad)}
+.badge-novo{background:#DBEAFE;color:var(--ic-info)}
+
+/* ─── Painel de alterações ─── */
+.painel-mudancas{border-bottom:1px solid var(--line);background:var(--paper)}
+.painel-toggle{display:flex;align-items:center;gap:10px;width:100%;padding:14px 56px;border:none;background:none;cursor:pointer;font:600 13px 'Inter',sans-serif;color:var(--ink);text-align:left}
+.painel-toggle:hover{background:var(--bg)}
+.painel-toggle .painel-seta{transition:transform 0.2s ease;color:var(--muted);flex-shrink:0}
+.painel-toggle.aberto .painel-seta{transform:rotate(180deg)}
+.painel-titulo{font-weight:700;font-size:13px}
+.badge-total-mudancas{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:11px;font-size:11px;font-weight:700;background:var(--ic-info);color:#fff}
+.painel-sub{font-size:11px;color:var(--muted);font-weight:500}
+.painel-corpo{padding:0 56px 20px}
+.tbl-mudancas{width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tbl-mudancas thead th{text-align:left;padding:8px 10px;font-size:9px;letter-spacing:0.06em;text-transform:uppercase;font-weight:700;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line)}
+.tbl-mudancas tbody td{padding:8px 10px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.tbl-mudancas .mud-tipo{display:flex;align-items:center;gap:4px;font-weight:600;font-size:12px;white-space:nowrap}
+.tbl-mudancas .mud-seta{text-align:center;color:var(--muted);font-size:14px;padding:8px 4px}
+.mud-row.mud-progresso{background:rgba(21,128,61,0.03)}
+.mud-row.mud-regressao{background:rgba(217,119,6,0.03)}
+.mud-row.mud-perdido{background:rgba(220,38,38,0.03)}
+.mud-row.mud-novo{background:rgba(37,99,235,0.03)}
+
+/* ─── Responsividade ─── */
+@media(max-width:768px){
+  .banner{padding:20px 20px 18px}
+  .banner h1{font-size:26px}
+  .banner .epigraph{font-size:12px;max-width:100%}
+  .banner .top{flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:16px}
+  .banner .tag,.banner .date{font-size:10px}
+
+  .filtro-bar{flex-direction:column;align-items:stretch;padding:14px 20px;gap:10px}
+  .filtro-bar label{width:100%}
+  .filtro-bar select,.filtro-bar input[type="text"],.filtro-bar input[type="date"]{width:100%;max-width:100%;min-width:0}
+  .filtro-limpar{align-self:stretch;text-align:center}
+  .filtro-contador{margin-left:0;text-align:center}
+
+  .section{padding:20px 16px 32px}
+  .status-cards{flex-wrap:wrap;gap:6px}
+  .s-card{flex:1 1 45%;min-width:0}
+  .s-card .s-lbl{font-size:7px}
+  .s-card .s-val{font-size:15px}
+
+  .tbl-wrap{border-radius:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tbl{min-width:700px}
+  .tbl thead th{padding:8px 6px;font-size:8px}
+  .tbl tbody td{padding:7px 6px;font-size:11.5px}
+  .tbl td.l{padding-left:10px}
+  .tbl thead th.l{padding-left:10px}
+
+  .painel-toggle{padding:12px 20px}
+  .painel-corpo{padding:0 16px 16px}
+  .tbl-mudancas{min-width:580px}
+  .painel-corpo{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  .ordem-bar{margin-bottom:8px}
+
+  .footer{padding:24px 20px 32px}
+  .footer .row{flex-direction:column;gap:8px;text-align:center}
+}
+
+@media(max-width:480px){
+  .banner h1{font-size:22px}
+  .s-card{flex:1 1 100%}
+  .s-card .s-val{font-size:16px}
+  .s-card .s-lbl{font-size:8px}
+}
+
+[hidden]{display:none !important}
+</style>
+</head>

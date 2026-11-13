@@ -1,0 +1,8 @@
+dados/
+dashboards/
+historico/
+__pycache__/
+*.pyc
+.superpowers/
+tests/fixtures/*.pkl
+config_local.py

@@ -1,0 +1,139 @@
+{% include '_head_css_resumo.html' %}
+<body>
+
+<div class="page">
+
+  <!-- BANNER -->
+  <header class="banner">
+    <div class="banner-grid">
+      <div class="top">
+        <span class="tag">Comparativo Mensal · Almeida Kruger</span>
+        <span class="date">{{ mes_nome }} · {{ ano }}</span>
+      </div>
+      <div>
+        <h1>{{ titular_primeiro_nome }} <span class="light">{{ titular_resto_nome }}</span></h1>
+        <div class="meta-row">
+          <span>{{ papel_label }} {{ projeto }}</span>
+          {% if mostrar_upline %}<span>Coordenação {{ coordenador }}</span>{% endif %}
+          <span>{{ equipe.ativos }} consultores ativos</span>
+          {% if mostrar_dias %}<span>{{ dias_trab }} de {{ dias_proj }} dias úteis</span>{% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- INDICAÇÕES + CREDENCIAMENTO -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title"><span class="swatch"></span>Indicações no Parceiro Santander e Credenciamentos</div>
+      <div class="sec-meta">Sistema FVE · {{ fve.dias_com_ind }} dias com indicação</div>
+    </div>
+
+    <div class="fve-hero">
+      <div class="big num">{{ fmt_int(fve.total) }}</div>
+      <div>
+        <span class="pill">Indicações no mês</span>
+        <div class="desc">Distribuídas em <b>{{ equipe.dias_uteis }} dias úteis</b>, com média de <b>{{ fmt_br(fve.media_dia_util, 1) }} por dia</b>. Cada barra mostra o status atual de cada indicação no sistema do parceiro.</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-aberta)"></span>Conta Aberta</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-banco)"></span>Responsabilidade Banco</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-ak)"></span>Responsabilidade AK</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-web)"></span>Em Abertura · Web</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-negada)"></span>Derivada / Negada</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-cred)"></span>Credenciamento</span>
+    </div>
+
+    <div class="stat-cards">
+      <div class="stat-card aberta">
+        <div class="v num">{{ fmt_int(fve.totais.aberta) }}</div>
+        <div class="lbl">Conta Aberta</div>
+        <div class="pc num">{{ fmt_br(fve.pct.aberta, 1) }}%</div>
+      </div>
+      <div class="stat-card banco">
+        <div class="v num">{{ fmt_int(fve.totais.banco) }}</div>
+        <div class="lbl">Resp. Banco</div>
+        <div class="pc num">{{ fmt_br(fve.pct.banco, 1) }}%</div>
+      </div>
+      <div class="stat-card ak">
+        <div class="v num">{{ fmt_int(fve.totais.ak) }}</div>
+        <div class="lbl">Resp. AK</div>
+        <div class="pc num">{{ fmt_br(fve.pct.ak, 1) }}%</div>
+      </div>
+      <div class="stat-card web">
+        <div class="v num">{{ fmt_int(fve.totais.web) }}</div>
+        <div class="lbl">Em Abertura · Web</div>
+        <div class="pc num">{{ fmt_br(fve.pct.web, 1) }}%</div>
+      </div>
+      <div class="stat-card negada">
+        <div class="v num">{{ fmt_int(fve.totais.negada) }}</div>
+        <div class="lbl">Derivada / Negada</div>
+        <div class="pc num">{{ fmt_br(fve.pct.negada, 1) }}%</div>
+      </div>
+    </div>
+
+    <div class="chart">
+      {{ chart_html|safe }}
+    </div>
+    <div class="chart-note">Barras por <b>data de indicação</b> no Sistema FVE. O credenciamento (rosa) usa sua própria data de credenciamento no Portal AK.</div>
+
+    {% if mostrar_tabela %}
+    {{ saldo_card_html|safe }}
+    <div class="table-block">
+      <div class="table-h">
+        <div class="tt">Indicações e contas abertas por {{ linha_singular|lower }}</div>
+        <div class="tt-cnt">{{ linha_total }} {{ linha_plural|lower }}</div>
+      </div>
+      <div class="tbl-note">{{ periodo_legenda }}</div>
+      {% if periodo_legenda_contas %}<div class="tbl-note">{{ periodo_legenda_contas }}</div>{% endif %}
+      {% if periodo_legenda_cred %}<div class="tbl-note">{{ periodo_legenda_cred }}</div>{% endif %}
+      <div class="portal-note">Se os totais dos cards acima não baterem exatamente com a soma desta tabela, dois motivos são esperados: quando quem lidera a equipe também indica no FVE ou abre contas pessoalmente, essa produção entra nos totais mas não vira uma linha aqui — a tabela mostra só a equipe; e quando alguém foi desligado mas teve produção no período, os números dele também somam nos totais mesmo sem aparecer nesta lista.</div>
+      {% if data_max_abertura_label or data_max_credenciamento_label %}
+      <div class="portal-note">
+        {% if data_max_abertura_label %}Contas abertas (inclui conta aberta derivada) atualizadas até <b>{{ data_max_abertura_label }}</b>.{% endif %}
+        {% if data_max_credenciamento_label %}Credenciamento atualizado até <b>{{ data_max_credenciamento_label }}</b>.{% endif %}
+      </div>
+      {% endif %}
+      <div class="tbl-wrap">
+        <table class="tbl tbl-combo">
+          <thead>
+            <tr>
+              <th class="l" rowspan="2">{{ linha_singular }}</th>
+              <th colspan="3" class="grp">Indicações · Parceiro Santander</th>
+              <th colspan="3" class="grp portal">Contas Abertas · Portal AK</th>
+              <th colspan="3" class="grp cred">Credenciamento · Portal AK</th>
+            </tr>
+            <tr>
+              <th>{{ mes_anterior_nome }}</th>
+              <th>{{ mes_atual_nome }}</th>
+              <th>Variação</th>
+              <th class="grp-start">{{ mes_anterior_nome }}</th>
+              <th>{{ mes_atual_nome }}</th>
+              <th>Variação</th>
+              <th class="grp-start">{{ mes_anterior_nome }}</th>
+              <th>{{ mes_atual_nome }}</th>
+              <th>Variação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ rows_comparativa_html|safe }}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <footer class="footer">
+    <div class="row">
+      <span class="ak">Almeida <em>Kruger</em></span>
+      <span>Comparativo gerado em {{ data_geracao }} · Confidencial</span>
+    </div>
+  </footer>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,315 @@
+{% include '_head_css.html' %}
+<body>
+
+<div class="page">
+
+  <!-- BANNER -->
+  <header class="banner">
+    <div class="banner-grid">
+      <div class="top">
+        <span class="tag">Boletim Mensal · Almeida Kruger</span>
+        <span class="date">{{ mes_nome }} · {{ ano }}</span>
+      </div>
+      <div>
+        <h1>{{ titular_primeiro_nome }}<br><span class="light">{{ titular_resto_nome }}</span></h1>
+        <p class="epigraph">{{ equipe_pronome }} somou <b>{{ fmt_int(pontos.total) }} pontos</b> em {{ mes_nome_lower }}, distribuídos entre {{ equipe.ativos }} consultores ativos.</p>
+        <div class="meta-row">
+          <span>{{ papel_label }} {{ projeto }}</span>
+          {% if mostrar_upline %}<span>Coordenação {{ coordenador }}</span>{% endif %}
+          <span>{{ equipe.ativos }} consultores ativos</span>
+          {% if mostrar_dias_pessoais %}<span>{{ dias_trab }} de {{ dias_proj }} dias úteis</span>{% endif %}
+        </div>
+      </div>
+      <div class="totem">
+        <div class="lbl">Pontos M0/M1</div>
+        <div class="v num">{{ fmt_int(pontos.m01) }}</div>
+        <div class="sub">+ {{ fmt_int(pontos.m2) }} pontos em M2</div>
+      </div>
+    </div>
+    <div class="footnote">
+      <span class="dot"></span>
+      <span>A produção considera apenas os status <b>Digitado</b> e <b>Repescagem</b></span>
+    </div>
+  </header>
+
+  <!-- INDICAÇÕES -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title fve"><span class="swatch"></span>Indicações no Parceiro Santander</div>
+      <div class="sec-meta">Sistema FVE · {{ fve.dias_com_ind }} dias com indicação</div>
+    </div>
+
+    <div class="fve-hero">
+      <div class="big num">{{ fmt_int(fve.total) }}</div>
+      <div>
+        <span class="pill">No mês</span>
+        <div class="desc">Distribuídas em <b>{{ fve.dias_com_ind }} dias</b>, com média de <b>{{ fmt_br(fve.media_dia, 1) }} por dia</b>. Cada barra mostra o status atual de cada indicação no sistema do parceiro.</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-aberta)"></span>Conta Aberta</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-banco)"></span>Responsabilidade Banco</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-ak)"></span>Responsabilidade AK</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-web)"></span>Em Abertura · Web</span>
+      <span class="lg-item"><span class="lg-dot" style="background:var(--c-negada)"></span>Derivada / Negada</span>
+    </div>
+    <div class="fve-cards">
+      <div class="fve-card aberta"><span class="fc-shape"></span><span class="fc-dot"></span><div class="fc-v num">{{ fmt_int(fve.totais.aberta) }}</div><div class="fc-lbl">Conta Aberta</div></div>
+      <div class="fve-card banco"><span class="fc-shape"></span><span class="fc-dot"></span><div class="fc-v num">{{ fmt_int(fve.totais.banco) }}</div><div class="fc-lbl">Resp. Banco</div></div>
+      <div class="fve-card ak"><span class="fc-shape"></span><span class="fc-dot"></span><div class="fc-v num">{{ fmt_int(fve.totais.ak) }}</div><div class="fc-lbl">Resp. AK</div></div>
+      <div class="fve-card web"><span class="fc-shape"></span><span class="fc-dot"></span><div class="fc-v num">{{ fmt_int(fve.totais.web) }}</div><div class="fc-lbl">Abertura · Web</div></div>
+      <div class="fve-card negada"><span class="fc-shape"></span><span class="fc-dot"></span><div class="fc-v num">{{ fmt_int(fve.totais.negada) }}</div><div class="fc-lbl">Derivada / Negada</div></div>
+    </div>
+    <div class="chart">
+      {{ chart_html|safe }}
+    </div>
+  </section>
+
+  <!-- CONTA -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title conta"><span class="swatch"></span>Conta Corrente PJ</div>
+      <div class="sec-meta">Quantidade de contas</div>
+    </div>
+
+    <div class="sub-divider first"><span>M0/M1</span><span class="line"></span></div>
+    <div class="cards three">
+      <div class="card conta"><span class="shape"></span><div class="lbl">Contas Abertas</div><div class="v num">{{ fmt_int(conta_m01.abertas) }}</div><div class="sub">no mês corrente</div></div>
+      <div class="card conta pending"><span class="shape"></span><div class="lbl">Pendente de Ativação</div><div class="v num">{{ fmt_int(conta_m01.pend) }}</div><div class="sub">aguardando ação</div></div>
+      <div class="card conta"><span class="shape"></span><div class="lbl">Contas Ativas</div><div class="v num">{{ fmt_int(conta_m01.ativas) }}</div><div class="sub">no mês corrente</div></div>
+    </div>
+
+    <div class="sub-divider m2"><span class="badge-m2">M2</span><span class="line"></span></div>
+    <div class="cards three">
+      <div class="card conta m2"><span class="shape"></span><span class="m2-badge">M2</span><div class="lbl">Total de Contas</div><div class="v num">{{ fmt_int(conta_m2.total) }}</div><div class="sub">referentes a {{ mes_m2_nome_lower }}</div></div>
+      <div class="card conta m2"><span class="shape"></span><span class="m2-badge">M2</span><div class="lbl">Pendente de Ativação</div><div class="v num">{{ fmt_int(conta_m2.pend) }}</div><div class="sub">referentes a {{ mes_m2_nome_lower }}</div></div>
+      <div class="card conta m2"><span class="shape"></span><span class="m2-badge">M2</span><div class="lbl">Contas Ativas</div><div class="v num">{{ fmt_int(conta_m2.ativas) }}</div><div class="sub">referentes a {{ mes_m2_nome_lower }}</div></div>
+    </div>
+  </section>
+
+  <!-- CREDENCIAMENTO -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title get"><span class="swatch"></span>Credenciamento</div>
+      <div class="sec-meta">Quantidade de credenciamentos</div>
+    </div>
+
+    <div class="sub-divider first"><span>M0/M1</span><span class="line"></span></div>
+    <div class="cards three">
+      <div class="card get"><span class="shape"></span><div class="lbl">Credenciamentos Realizados</div><div class="v num">{{ fmt_int(cred_m01.realiz) }}</div><div class="sub">no mês corrente</div></div>
+      <div class="card get pending"><span class="shape"></span><div class="lbl">Pendente de Ativação</div><div class="v num">{{ fmt_int(cred_m01.pend) }}</div><div class="sub">aguardando ação</div></div>
+      <div class="card get"><span class="shape"></span><div class="lbl">Credenciamentos Ativos</div><div class="v num">{{ fmt_int(cred_m01.ativos) }}</div><div class="sub">no mês corrente</div></div>
+    </div>
+
+    <div class="sub-divider m2"><span class="badge-m2">M2</span><span class="line"></span></div>
+    <div class="cards three">
+      <div class="card get m2"><span class="shape"></span><span class="m2-badge">M2</span><div class="lbl">Total de Credenciamentos</div><div class="v num">{{ fmt_int(cred_m2.total) }}</div><div class="sub">referentes a {{ mes_m2_nome_lower }}</div></div>
+      <div class="card get m2"><span class="shape"></span><span class="m2-badge">M2</span><div class="lbl">Pendente de Ativação</div><div class="v num">{{ fmt_int(cred_m2.pend) }}</div><div class="sub">referentes a {{ mes_m2_nome_lower }}</div></div>
+      <div class="card get m2"><span class="shape"></span><span class="m2-badge">M2</span><div class="lbl">Credenciamentos Ativos</div><div class="v num">{{ fmt_int(cred_m2.ativos) }}</div><div class="sub">referentes a {{ mes_m2_nome_lower }}</div></div>
+    </div>
+  </section>
+
+  <!-- PONTUAÇÃO -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title"><span class="swatch"></span>Pontuação da Equipe</div>
+      <div class="sec-meta">Pontos · não confundir com quantidade de contas</div>
+    </div>
+
+    <div class="score-grid">
+      <div class="score-hero">
+        <div class="lbl">Pontuação Total</div>
+        <div class="v num">{{ fmt_int(pontos.total) }}</div>
+        <div class="sub">M0/M1 + M2 acumulados no mês corrente</div>
+      </div>
+      <div class="score-pillar m01">
+        <div class="lbl">Pontos M0/M1</div>
+        <div class="v num">{{ fmt_int(pontos.m01) }}</div>
+        <div class="breakdown">
+          <div class="b conta"><span class="bl">Conta</span><div class="bv num">{{ fmt_int(pontos.m01_conta) }}</div></div>
+          <div class="b get"><span class="bl">Credenciamento</span><div class="bv num">{{ fmt_int(pontos.m01_cred) }}</div></div>
+        </div>
+      </div>
+      <div class="score-pillar m2">
+        <span class="m2-tag">M2</span>
+        <div class="lbl">Pontos M2</div>
+        <div class="v num">{{ fmt_int(pontos.m2) }}</div>
+        <div class="breakdown">
+          <div class="b conta"><span class="bl">Conta</span><div class="bv num">{{ fmt_int(pontos.m2_conta) }}</div></div>
+          <div class="b get"><span class="bl">Credenciamento</span><div class="bv num">{{ fmt_int(pontos.m2_cred) }}</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GATILHO -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title gatilho"><span class="swatch"></span>Gatilho</div>
+      <div class="sec-meta">Meta mínima mensal · projeto {{ projeto }}</div>
+    </div>
+
+    <div class="gat-wrap">
+      <div class="gat-box">
+        <div class="h">Régua progressiva</div>
+        <div class="h-sub">Cada consultor tem o seu gatilho. Bater significa atingir <b>Conta</b><span class="gat-and">e</span><b>Credenciamento</b> no mesmo mês.</div>
+        <table class="gat-table">
+          <thead>
+            <tr><th>Tempo de Casa</th><th class="center">Conta</th><th class="center">Credenciamento</th></tr>
+          </thead>
+          <tbody>
+            {% for periodo, apelido, meta_conta, meta_cred in regua %}
+            <tr>
+              <td class="when">{{ periodo }} <small>{{ apelido }}</small></td>
+              <td class="g c num">{{ meta_conta }}<small>contas</small></td>
+              <td class="g g num">{{ meta_cred }}<small>credenciamentos</small></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="opp">
+        <div class="lbl">Oportunidade · M0/M1</div>
+        <div class="v num">{{ fmt_int(oportunidade.total) }}<small>pontos</small></div>
+        <div class="sub">Pontos que entram se as pendentes de ativação virarem ativas até o fim do mês.</div>
+        <div class="breakdown">
+          <div class="conta"><span class="bl">Conta</span><div class="bv num">{{ fmt_int(oportunidade.conta) }}<small>pontos</small></div></div>
+          <div class="get"><span class="bl">Credenciamento</span><div class="bv num">{{ fmt_int(oportunidade.cred) }}<small>pontos</small></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUTIVIDADE -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title prod"><span class="swatch"></span>Produtividade</div>
+      <div class="sec-meta">Contas abertas e credenciamentos realizados no mês · por funcionário equivalente</div>
+    </div>
+
+    <div class="prod-grid">
+      <div class="prod-card">
+        <div class="title">Pontos Total</div>
+        <div class="main num">{{ fmt_br(produtividade.total_pts, 1) }} <small>pontos</small></div>
+        <div class="split">
+          <div><div class="lbl c">Conta</div><div class="vv c num">{{ fmt_br(produtividade.total_conta, 1) }}</div></div>
+          <div><div class="lbl g">Credenciamento</div><div class="vv g num">{{ fmt_br(produtividade.total_get, 1) }}</div></div>
+        </div>
+      </div>
+
+      <div class="prod-card">
+        <div class="title">Pontos M0/M1</div>
+        <div class="main num">{{ fmt_br(produtividade.m01_pts, 1) }} <small>pontos</small></div>
+        <div class="split">
+          <div><div class="lbl c">Conta</div><div class="vv c num">{{ fmt_br(produtividade.m01_conta, 1) }}</div></div>
+          <div><div class="lbl g">Credenciamento</div><div class="vv g num">{{ fmt_br(produtividade.m01_get, 1) }}</div></div>
+        </div>
+      </div>
+
+      <div class="prod-card pair conta">
+        <div class="title">Contas M0/M1</div>
+        <div class="pair-grid">
+          <div class="pair-cell"><div class="pl">Abertas</div><div class="pv num">{{ fmt_br(produtividade.contas_abertas, 1) }}</div></div>
+          <div class="pair-cell"><div class="pl">Ativas</div><div class="pv num">{{ fmt_br(produtividade.contas_ativas, 1) }}</div></div>
+        </div>
+      </div>
+
+      <div class="prod-card pair get">
+        <div class="title">Credenciamento M0/M1</div>
+        <div class="pair-grid">
+          <div class="pair-cell"><div class="pl">Realizados</div><div class="pv num">{{ fmt_br(produtividade.cred_realiz, 1) }}</div></div>
+          <div class="pair-cell"><div class="pl">Ativos</div><div class="pv num">{{ fmt_br(produtividade.cred_ativos, 1) }}</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABELAS -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title"><span class="swatch"></span>{{ secao_equipe_titulo }}</div>
+      <div class="sec-meta">Detalhe por {{ linha_singular|lower }}</div>
+    </div>
+
+    <div class="table-block">
+      <div class="table-h">
+        <div class="tt"><span class="tt-tag">Pontuação</span>Pontos por {{ linha_singular|lower }}</div>
+        <div class="tt-cnt">{{ linha_total }} {{ linha_plural|lower }}</div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="l">{{ linha_singular }}</th>
+              <th>Pontuação Total</th>
+              <th>Pontos M0/M1</th>
+              <th>Oportunidade Conta</th>
+              <th>Oportunidade Credenciamento</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ rows_pts_html|safe }}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td class="l">Total da Equipe</td>
+              <td><span class="num">{{ fmt_int(pontos.total) }}</span></td>
+              <td><span class="num">{{ fmt_int(pontos.m01) }}</span></td>
+              <td><span class="sum-opp num">+{{ fmt_int(oportunidade.conta) }}</span></td>
+              <td><span class="sum-opp num">+{{ fmt_int(oportunidade.cred) }}</span></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-block">
+      <div class="table-h">
+        <div class="tt"><span class="tt-tag">Quantidade</span>Contas e credenciamentos por {{ linha_singular|lower }}</div>
+        <div class="tt-cnt">{{ linha_total }} {{ linha_plural|lower }}</div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl dense">
+          <thead>
+            <tr>
+              <th class="l">{{ linha_singular }}</th>
+              <th>Indicações</th>
+              <th>Contas Abertas</th>
+              <th>Pendente de Ativação</th>
+              <th>Contas Ativas</th>
+              <th>Credenciamentos</th>
+              <th>Credenciamentos Ativos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ rows_qtd_html|safe }}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td class="l">Total da Equipe</td>
+              <td><span class="num">{{ fmt_int(fve.total) }}</span></td>
+              <td><span class="sum-conta num">{{ fmt_int(conta_m01.abertas) }}</span></td>
+              <td><span class="sum-pend num">{{ fmt_int(conta_m01.pend) }}</span></td>
+              <td><span class="sum-conta num">{{ fmt_int(conta_m01.ativas) }}</span></td>
+              <td><span class="sum-get num">{{ fmt_int(cred_m01.realiz) }}</span></td>
+              <td><span class="sum-get num">{{ fmt_int(cred_m01.ativos) }}</span></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="row">
+      <span class="ak">Almeida <em>Kruger</em></span>
+      <span>Boletim gerado em {{ data_geracao }} · Confidencial</span>
+    </div>
+  </footer>
+
+</div>
+
+</body>
+</html>

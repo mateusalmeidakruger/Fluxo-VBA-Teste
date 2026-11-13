@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ titulo }}</title>
+<style>
+{{ css_boletim|safe }}
+
+/* ─── Shell do boletim do Supervisor em HTML (filtro por consultor) — não
+   faz parte do boletim original; o miolo é o MESMO HTML que antes virava
+   PDF (ver render/render_supervisor_html.py). ─── */
+[hidden]{display:none !important}
+.shell-topbar{position:sticky;top:0;z-index:50;background:#0B1027;color:#fff;
+  padding:12px 24px;display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;
+  font-family:'Inter',-apple-system,system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.shell-filtros{display:flex;align-items:center;gap:14px;font-size:13px;color:rgba(255,255,255,.75);flex-wrap:wrap}
+.shell-filtros label{display:flex;align-items:center;gap:8px}
+.shell-filtros select{font:500 14px 'Inter',sans-serif;padding:7px 10px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.25);background:#161B33;color:#fff;cursor:pointer;max-width:320px}
+.shell-filtros select:focus{outline:2px solid #F59E0B}
+.shell-limpar{appearance:none;border:1px solid rgba(255,255,255,.25);background:transparent;color:rgba(255,255,255,.75);
+  font:500 13px 'Inter',sans-serif;padding:7px 12px;border-radius:6px;cursor:pointer}
+.shell-limpar:hover{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.08)}
+.shell-aviso{flex-basis:100%;margin:0;font-size:12.5px;line-height:1.5;color:#FDE68A}
+.shell-aviso b{color:#fff}
+</style>
+{% include '_ordenacao_tabelas.html' %}
+{% include '_responsivo.html' %}
+{% include '_tabela_cartoes.html' %}
+</head>
+<body>
+
+<div class="shell-topbar">
+  <div class="shell-filtros">
+    <label>Consultor
+      <select id="sel-consultor"><option value="">Todos</option></select>
+    </label>
+    <button type="button" class="shell-limpar" id="btn-limpar-consultor">Limpar filtro</button>
+  </div>
+  <p class="shell-aviso" id="aviso-consultor" hidden></p>
+</div>
+
+{{ boletim_html|safe }}
+
+<script>
+/* Filtro por consultor: lê os nomes direto das tabelas do boletim
+   (<div class="nm-i"><span class="n">NOME</span>…) — os 4 modelos usam a
+   mesma marcação, então não depende de nenhum atributo novo do Python.
+   Com um consultor escolhido, só as linhas dele ficam visíveis em todas
+   as tabelas e as linhas de total (que somam a equipe inteira) somem;
+   cabeçalho, cards e gráficos continuam sendo da equipe — o aviso diz isso. */
+function initFiltroConsultor(){
+  var sel = document.getElementById('sel-consultor');
+  var aviso = document.getElementById('aviso-consultor');
+  var limpar = document.getElementById('btn-limpar-consultor');
+
+  function chave(txt){
+    return (txt || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/\s+/g, ' ').trim().toUpperCase();
+  }
+  function titulo(txt){
+    return (txt || '').toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); })
+      .replace(/\s(Da|De|Do|Das|Dos|E)\s/g, function(m){ return m.toLowerCase(); });
+  }
+  function ehTotal(tr){ return /(^|[\s-])total([\s-]|$)/.test(tr.className); }
+
+  var linhasPessoa = [];
+  var linhasTotal = [];
+  var nomes = {};
+  document.querySelectorAll('.page table tbody tr').forEach(function(tr){
+    if (ehTotal(tr)) { linhasTotal.push(tr); return; }
+    var n = tr.querySelector('.nm-i .n');
+    if (!n) return;
+    var k = chave(n.textContent);
+    tr.setAttribute('data-consultor', k);
+    linhasPessoa.push(tr);
+    if (!nomes[k]) nomes[k] = titulo(n.textContent.trim());
+  });
+
+  Object.keys(nomes).sort(function(a, b){ return nomes[a].localeCompare(nomes[b], 'pt-BR'); })
+    .forEach(function(k){
+      var opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = nomes[k];
+      sel.appendChild(opt);
+    });
+
+  function aplicar(){
+    var k = sel.value;
+    linhasPessoa.forEach(function(tr){ tr.hidden = !!k && tr.getAttribute('data-consultor') !== k; });
+    linhasTotal.forEach(function(tr){ tr.hidden = !!k; });
+    if (k) {
+      aviso.innerHTML = 'Mostrando só <b></b> nas tabelas. Os números do cabeçalho, dos cards e dos gráficos continuam sendo da equipe inteira.';
+      aviso.querySelector('b').textContent = nomes[k];
+      aviso.hidden = false;
+    } else {
+      aviso.hidden = true;
+    }
+  }
+
+  sel.addEventListener('change', aplicar);
+  limpar.addEventListener('click', function(){ sel.value = ''; aplicar(); });
+}
+document.addEventListener('DOMContentLoaded', initFiltroConsultor);
+</script>
+
+</body>
+</html>

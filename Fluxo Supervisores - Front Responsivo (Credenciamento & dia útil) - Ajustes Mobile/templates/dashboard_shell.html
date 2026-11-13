@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="ak-sem-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ titulo }}</title>
+<script>document.documentElement.classList.remove('ak-sem-js');</script>
+<style>
+{{ css_boletim|safe }}
+
+/* ─── Shell do dashboard (abas/filtros/banner dinâmico) — não faz parte
+   do boletim original ─── */
+[hidden]{display:none !important}
+.shell-topbar{position:sticky;top:0;z-index:50;background:#0B1027;color:#fff;
+  padding:12px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+  font-family:'Inter',-apple-system,system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.shell-tabs{display:flex;gap:4px}
+.shell-tab{appearance:none;border:none;background:transparent;color:rgba(255,255,255,.65);
+  font:600 13px 'Inter',sans-serif;padding:8px 16px;border-radius:8px;cursor:pointer;letter-spacing:.02em}
+.shell-tab:hover{color:#fff;background:rgba(255,255,255,.08)}
+.shell-tab.active{color:#0B1027;background:#F59E0B}
+.shell-filtros{display:flex;align-items:center;gap:14px;font-size:12px;color:rgba(255,255,255,.7);flex-wrap:wrap}
+.shell-filtros label{display:flex;align-items:center;gap:6px}
+.shell-filtros select{font:500 13px 'Inter',sans-serif;padding:6px 10px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.25);background:#161B33;color:#fff;cursor:pointer;max-width:260px}
+.shell-filtros select:focus{outline:2px solid #F59E0B}
+.shell-limpar{appearance:none;border:1px solid rgba(255,255,255,.25);background:transparent;color:rgba(255,255,255,.7);
+  font:500 12px 'Inter',sans-serif;padding:6px 12px;border-radius:6px;cursor:pointer}
+.shell-limpar:hover{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.08)}
+/* boletim original é pensado pra PDF (1140px) — só a aba Geral (a única
+   com o layout original completo) ficava apertada numa tela larga; as
+   abas do dashboard usam um layout próprio (banner+tabela), já nascem
+   nessa largura maior. */
+.shell-panel[data-panel="geral"] .page{max-width:1400px}
+.dash-wrap{max-width:1400px;margin:0 auto 40px;padding:24px 24px 0}
+.dash-wrap .banner{border-radius:14px;margin-bottom:24px}
+.dash-wrap .status-cards{margin-bottom:24px}
+
+/* ─── Abas sem JavaScript (2026-11-10) — no celular o anexo costuma abrir
+   na pré-visualização do Outlook/Gmail/WhatsApp, que não roda script:
+   tocar numa aba não fazia nada. Aqui as abas trocam só com CSS (rádio +
+   rótulo); filtros e recálculos continuam precisando do navegador, e um
+   aviso diz isso. Com JavaScript, a classe ak-sem-js sai no <head> e
+   nada disto aparece. ─── */
+.ak-aba-radio{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+.shell-tabs.ak-tabs-sem-js,.ak-aviso-sem-js{display:none}
+html.ak-sem-js .shell-tabs:not(.ak-tabs-sem-js),html.ak-sem-js .shell-filtros{display:none !important}
+html.ak-sem-js .shell-tabs.ak-tabs-sem-js{display:flex}
+html.ak-sem-js .ak-aviso-sem-js{display:block;width:100%;margin:0;font:500 12.5px/1.4 'Inter',sans-serif;color:rgba(255,255,255,.75)}
+html.ak-sem-js body .shell-panel{display:none !important}
+{% for id_aba in ['geral'] + (abas|map(attribute='id')|list) %}
+html.ak-sem-js #ak-aba-{{ id_aba }}:checked ~ .shell-panel[data-panel="{{ id_aba }}"]{display:block !important}
+html.ak-sem-js #ak-aba-{{ id_aba }}:checked ~ .shell-topbar label[for="ak-aba-{{ id_aba }}"]{color:#0B1027;background:#F59E0B}
+{% endfor %}
+</style>
+{% include '_ordenacao_tabelas.html' %}
+{% include '_responsivo.html' %}
+{% include '_tabela_cartoes.html' %}
+{% include '_grafico_dias.html' %}
+</head>
+<body>
+
+<input type="radio" name="ak-aba" class="ak-aba-radio" id="ak-aba-geral" checked tabindex="-1" aria-hidden="true">
+{% for aba in abas %}
+<input type="radio" name="ak-aba" class="ak-aba-radio" id="ak-aba-{{ aba.id }}" tabindex="-1" aria-hidden="true">
+{% endfor %}
+
+<div class="shell-topbar">
+  <div class="shell-tabs">
+    <button type="button" class="shell-tab active" data-tab="geral">Geral</button>
+    {% for aba in abas %}
+    <button type="button" class="shell-tab" data-tab="{{ aba.id }}">{{ aba.titulo }}</button>
+    {% endfor %}
+  </div>
+  <div class="shell-tabs ak-tabs-sem-js">
+    <label class="shell-tab" for="ak-aba-geral">Geral</label>
+    {% for aba in abas %}
+    <label class="shell-tab" for="ak-aba-{{ aba.id }}">{{ aba.titulo }}</label>
+    {% endfor %}
+  </div>
+  <p class="ak-aviso-sem-js">Esta pré-visualização não roda os filtros. Para filtrar por coordenador ou supervisor, abra o arquivo no navegador (Chrome ou Safari).</p>
+  {% for aba in abas %}
+  <div class="shell-filtros" data-tab-filtros="{{ aba.id }}" hidden>
+    {% if aba.filtro_coordenador %}
+    <label>Coordenador
+      <select class="sel-coord" data-aba="{{ aba.id }}">{{ aba.select_coord_html|safe }}</select>
+    </label>
+    {% endif %}
+    {% if aba.filtro_supervisor %}
+    <label>Supervisor
+      <select class="sel-sup" data-aba="{{ aba.id }}">{{ aba.select_sup_html|safe }}</select>
+    </label>
+    {% endif %}
+    {% if aba.filtro_faixa %}
+    <label>Dias sem Indicar
+      <select class="sel-faixa" data-aba="{{ aba.id }}">{{ aba.select_faixa_html|safe }}</select>
+    </label>
+    {% endif %}
+    <button type="button" class="shell-limpar" data-aba="{{ aba.id }}">Limpar filtro</button>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="shell-panel" data-panel="geral">
+{{ geral_html|safe }}
+</div>
+
+{% for aba in abas %}
+<div class="shell-panel" data-panel="{{ aba.id }}" hidden>
+  <div class="dash-wrap">
+    {% if aba.banner_html %}
+    {{ aba.banner_html|safe }}
+    {% endif %}
+    {% if aba.cabecalho_html %}
+    {{ aba.cabecalho_html|safe }}
+    {% endif %}
+    <div class="tbl-wrap">
+      <table class="tbl tabela-dashboard" data-aba="{{ aba.id }}"{% if aba.chave_ordenacao %} data-sort-chave="{{ aba.chave_ordenacao }}"{% endif %}>
+        <thead>{{ aba.thead_html|safe }}</thead>
+        <tbody>{{ aba.linhas_html|safe }}</tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<script>
+function initShell(){
+  var tabButtons = document.querySelectorAll('.shell-tab');
+  var panels = document.querySelectorAll('.shell-panel');
+  var filtroBoxes = document.querySelectorAll('.shell-filtros');
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tab = btn.getAttribute('data-tab');
+      tabButtons.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      panels.forEach(function(p){ p.hidden = p.getAttribute('data-panel') !== tab; });
+      filtroBoxes.forEach(function(f){ f.hidden = f.getAttribute('data-tab-filtros') !== tab; });
+    });
+  });
+
+  var MEDALHAS = {1: '🥇', 2: '🥈', 3: '🥉'};
+
+  // Soma os data-* de todo <tr> visível (exceto data-sup/data-coord, que
+  // são identificação, não valor) — reaproveitado tanto pelo banner quanto
+  // pela linha de Total da tabela comparativa (ver recalcularTotalComparativa
+  // logo abaixo), pra não duplicar o mesmo loop duas vezes.
+  function somarAtributosDeLinhas(linhas){
+    var somas = {};
+    linhas.forEach(function(tr){
+      Array.prototype.slice.call(tr.attributes).forEach(function(attr){
+        if (attr.name.slice(0, 5) !== 'data-') return;
+        var chave = attr.name.slice(5);
+        if (chave === 'sup' || chave === 'coord') return;
+        somas[chave] = (somas[chave] || 0) + (parseFloat(attr.value) || 0);
+      });
+    });
+    return somas;
+  }
+
+  // Joga o resultado de somarAtributosDeLinhas nos [data-card] do banner —
+  // genérico o bastante pra qualquer conjunto de cards, desde que o nome do
+  // card bata com o nome do atributo (ver banner_zerados_html).
+  function recalcularBanner(bannerRaiz, linhas){
+    var somas = somarAtributosDeLinhas(linhas);
+    bannerRaiz.querySelectorAll('[data-card]').forEach(function(el){
+      el.textContent = Math.round(somas[el.getAttribute('data-card')] || 0).toLocaleString('pt-BR');
+    });
+    bannerRaiz.querySelectorAll('[data-card-pct]').forEach(function(el){
+      var chave = el.getAttribute('data-card-pct');
+      el.textContent = somas.total > 0 ? Math.round((somas[chave] || 0) / somas.total * 100) : 0;
+    });
+    bannerRaiz.querySelectorAll('[data-card-pct-ind]').forEach(function(el){
+      var chave = el.getAttribute('data-card-pct-ind');
+      el.textContent = somas.indicacoes > 0 ? Math.round((somas[chave] || 0) / somas.indicacoes * 100) : 0;
+    });
+    // Badge "de → pra" (ex.: +61%/-30%/novo/base baixa) — genérico: soma
+    // <chave>-ant e <chave>-atual e aplica a mesma régua de variação do
+    // Comparativo (ver render_resumo._variacao_html no Python, essa
+    // é a versão em JS pra recalcular ao vivo por filtro).
+    bannerRaiz.querySelectorAll('[data-card-var]').forEach(function(el){
+      var chave = el.getAttribute('data-card-var');
+      var ant = somas[chave + '-ant'] || 0;
+      var atual = somas[chave + '-atual'] || 0;
+      var texto, classe;
+      if (ant === 0 && atual === 0) { texto = 'base baixa'; classe = 'var-flat'; }
+      else if (ant === 0) { texto = 'novo'; classe = 'var-up'; }
+      else {
+        var pct = Math.round((atual - ant) / ant * 100);
+        if (pct > 0) { texto = '+' + pct + '%'; classe = 'var-up'; }
+        else if (pct < 0) { texto = pct + '%'; classe = 'var-down'; }
+        else { texto = '0%'; classe = 'var-flat'; }
+      }
+      el.textContent = texto;
+      el.className = 'badge ' + classe;
+    });
+  }
+
+  var _SVG_UP = '<svg viewBox="0 0 10 10" width="9" height="9"><path d="M5 1.2 9 7.6H1Z" fill="currentColor"/></svg>';
+  var _SVG_DOWN = '<svg viewBox="0 0 10 10" width="9" height="9"><path d="M5 8.8 1 2.4h8Z" fill="currentColor"/></svg>';
+  var _SVG_FLAT = '<svg viewBox="0 0 10 10" width="9" height="9"><rect x="1" y="4.3" width="8" height="1.4" rx="0.7" fill="currentColor"/></svg>';
+
+  // Linha de Total da tabela comparativa (Comparativo/"Resumo" — ver
+  // render_resumo.build_row_totais_html): antes vinha com os números já
+  // somados no Python a partir da EMPRESA inteira e nunca mudava — filtrar
+  // por Coordenador/Supervisor escondia as outras linhas mas o Total
+  // continuava mostrando o total geral, sem respeitar o filtro. Agora a
+  // linha nasce com [data-card]/[data-card-var] zerados e é recalculada
+  // aqui a partir das MESMAS linhas visíveis usadas pelo banner — mesmo
+  // estilo (ícone SVG + var .up/.down/.flat) do render_resumo._variacao_html,
+  // pra não destoar visualmente das outras linhas da tabela.
+  function recalcularTotalComparativa(linhaTotal, linhas){
+    var somas = somarAtributosDeLinhas(linhas);
+    linhaTotal.querySelectorAll('[data-card]').forEach(function(el){
+      el.textContent = Math.round(somas[el.getAttribute('data-card')] || 0).toLocaleString('pt-BR');
+    });
+    linhaTotal.querySelectorAll('[data-card-var]').forEach(function(el){
+      var chave = el.getAttribute('data-card-var');
+      var ant = somas[chave + '-ant'] || 0;
+      var atual = somas[chave + '-atual'] || 0;
+      var pct;
+      if (ant > 0) pct = (atual - ant) / ant * 100;
+      else if (atual > 0) pct = 100;
+      else pct = 0;
+      var svg, classe;
+      if (pct > 0) { svg = _SVG_UP; classe = 'up'; }
+      else if (pct < 0) { svg = _SVG_DOWN; classe = 'down'; }
+      else { svg = _SVG_FLAT; classe = 'flat'; }
+      var diff = atual - ant;
+      el.className = 'var ' + classe;
+      el.innerHTML = svg + '<span>' + Math.abs(pct).toFixed(1).replace('.', ',') + '%</span>';
+      // etiqueta falta/além: logo DEPOIS do .var, igual às outras linhas
+      // (render_resumo._variacao_html), reaproveitando a que o Python já
+      // pôs. Antes ia DENTRO do .var e a do Python ficava: saía duplicada e,
+      // lado a lado com a %, empurrava o cartão pra fora num celular de
+      // 320px (2026-11-10).
+      var tag = el.nextElementSibling;
+      if (!(tag && tag.classList.contains('diff-tag'))) {
+        tag = document.createElement('span');
+        el.parentNode.insertBefore(tag, el.nextSibling);
+      }
+      if (diff < 0) { tag.className = 'diff-tag diff-falta'; tag.textContent = 'falta ' + Math.abs(diff); }
+      else if (diff > 0) { tag.className = 'diff-tag diff-super'; tag.textContent = '+' + diff + ' além'; }
+      else { tag.className = 'diff-tag diff-igual'; tag.textContent = 'igualou'; }
+    });
+    // Coluna "Previsão de fechamento" do Total: projeção somada x mês anterior fechado
+    // somado (data-<m>-proj / data-<m>-cheio de cada linha visível) — mesma
+    // seta/cor da Variação, sem a etiqueta falta/além.
+    linhaTotal.querySelectorAll('[data-card-proj]').forEach(function(el){
+      var chave = el.getAttribute('data-card-proj');
+      var cheio = somas[chave + '-cheio'] || 0;
+      var proj = somas[chave + '-proj'] || 0;
+      var pct;
+      if (cheio > 0) pct = (proj - cheio) / cheio * 100;
+      else if (proj > 0) pct = 100;
+      else pct = 0;
+      pct = Math.round(pct * 10) / 10;
+      var svg, classe;
+      if (pct > 0) { svg = _SVG_UP; classe = 'up'; }
+      else if (pct < 0) { svg = _SVG_DOWN; classe = 'down'; }
+      else { svg = _SVG_FLAT; classe = 'flat'; }
+      el.className = 'var ' + classe;
+      el.innerHTML = svg + '<span>' + Math.abs(pct).toFixed(1).replace('.', ',') + '%</span>';
+    });
+    // Recalcular card de saldo no banner da aba (se existir)
+    var panel = linhaTotal.closest('.shell-panel') || linhaTotal.closest('.dash-wrap');
+    if (panel) {
+      var saldoCard = panel.querySelector('.saldo-card');
+      if (saldoCard) {
+        var chaves = [['indic', 'Indicações'], ['contas', 'Contas Abertas'], ['cred', 'Credenciamento']];
+        var items = saldoCard.querySelectorAll('.saldo-item');
+        chaves.forEach(function(par, idx) {
+          if (!items[idx]) return;
+          var antVal = Math.round(somas[par[0] + '-ant'] || 0);
+          var atualVal = Math.round(somas[par[0] + '-atual'] || 0);
+          var diff = atualVal - antVal;
+          var cls, ico, txt;
+          if (diff < 0) { cls = 'saldo-neg'; ico = _SVG_DOWN; txt = (Math.abs(diff) === 1 ? 'falta 1' : 'faltam ' + Math.abs(diff)); }
+          else if (diff > 0) { cls = 'saldo-pos'; ico = _SVG_UP; txt = '+' + diff + ' além'; }
+          else { cls = 'saldo-zero'; ico = _SVG_FLAT; txt = 'igualou'; }
+          items[idx].className = 'saldo-item ' + cls;
+          items[idx].querySelector('.saldo-ico').innerHTML = ico;
+          items[idx].querySelector('.saldo-val').textContent = txt;
+          var detEl = items[idx].querySelector('.saldo-detalhe');
+          if (detEl) {
+            var antEl = detEl.querySelector('.saldo-ant');
+            var atualEl = detEl.querySelector('.saldo-atual');
+            if (antEl) antEl.textContent = antVal.toLocaleString('pt-BR');
+            if (atualEl) atualEl.textContent = atualVal.toLocaleString('pt-BR');
+          }
+        });
+      }
+    }
+  }
+
+  // Filtra (mostra/esconde <tr> por data-sup/data-coord), reordena as
+  // linhas visíveis por Conta Aberta e recalcula rank/medalha e banner —
+  // tudo derivado do que está na tela no momento, então funciona igual
+  // filtrando por coordenador, por supervisor, ou sem filtro nenhum.
+  function aplicarFiltroTabela(tabela){
+    var abaId = tabela.getAttribute('data-aba');
+    var selCoord = document.querySelector('.sel-coord[data-aba="' + abaId + '"]');
+    var selSup = document.querySelector('.sel-sup[data-aba="' + abaId + '"]');
+    var selFaixa = document.querySelector('.sel-faixa[data-aba="' + abaId + '"]');
+    var coord = selCoord ? selCoord.value : 'Todos';
+    var sup = selSup ? selSup.value : 'Todos';
+    var faixa = selFaixa ? selFaixa.value : 'Todos';
+
+    // .linha-total-dash é a linha de total da própria tabela (ver
+    // render_pontos.build_linha_total_dash_*_html/render_resumo.build_row_totais_html)
+    // — fica sempre visível e fora do filtro/ordenação; seus [data-card] são
+    // recalculados abaixo por recalcularTotalComparativa (e, quando a aba
+    // também tem banner com [data-card], de novo por recalcularBanner —
+    // mesma soma, sem efeito colateral).
+    var todasLinhas = Array.from(tabela.querySelectorAll('tbody tr:not(.linha-total-dash)'));
+    todasLinhas.forEach(function(tr){
+      var okCoord = (coord === 'Todos') || (tr.getAttribute('data-coord') === coord);
+      var okSup = (sup === 'Todos') || (tr.getAttribute('data-sup') === sup);
+      // linhas sem data-faixa (ex.: linhas agregadas por time, sem recorte
+      // por pessoa) não têm como ser avaliadas pelo filtro — ficam visíveis
+      // sempre que ele estiver em uso, em vez de sumir sem critério.
+      var okFaixa = (faixa === 'Todos') || !tr.hasAttribute('data-faixa') || (tr.getAttribute('data-faixa') === faixa);
+      tr.hidden = !(okCoord && okSup && okFaixa);
+    });
+
+    var visiveis = todasLinhas.filter(function(tr){ return !tr.hidden; });
+    // chave de ordenação por aba — cada aba usa um atributo diferente pra
+    // decidir "maior → menor". `data-sort-chave` na própria <table> (ver
+    // monta_aba_consultores) manda quando presente — necessário pro Pontos,
+    // cujas linhas carregam MAIS de um candidato ao mesmo tempo (tanto
+    // data-dias-sem-indicar quanto data-pontos-total, pro filtro "Dias sem
+    // Indicar" funcionar nas duas tabelas). Sem isso, adivinha pelo primeiro
+    // data-* de ordenação que achar na linha (Zerados/Contas Abertas do Mês).
+    var chaveOrdenacao = tabela.getAttribute('data-sort-chave');
+    if (!chaveOrdenacao) {
+      if (visiveis.length && visiveis[0].hasAttribute('data-aberta')) chaveOrdenacao = 'data-aberta';
+      else if (visiveis.length && visiveis[0].hasAttribute('data-contas-abertas-mes')) chaveOrdenacao = 'data-contas-abertas-mes';
+      else if (visiveis.length && visiveis[0].hasAttribute('data-dias-sem-indicar')) chaveOrdenacao = 'data-dias-sem-indicar';
+      else if (visiveis.length && visiveis[0].hasAttribute('data-pontos-total')) chaveOrdenacao = 'data-pontos-total';
+    }
+    if (chaveOrdenacao) {
+      visiveis.sort(function(a, b){
+        return parseFloat(b.getAttribute(chaveOrdenacao) || '0') - parseFloat(a.getAttribute(chaveOrdenacao) || '0');
+      });
+      var tbody = tabela.querySelector('tbody');
+      visiveis.forEach(function(tr){ tbody.appendChild(tr); });
+      var rankAtual = 0, valorAnterior = null;
+      visiveis.forEach(function(tr, i){
+        var valor = parseFloat(tr.getAttribute(chaveOrdenacao) || '0');
+        if (valor !== valorAnterior){ rankAtual = i + 1; valorAnterior = valor; }
+        var span = tr.querySelector('.rank');
+        if (!span) return;
+        var medalha = MEDALHAS[rankAtual];
+        span.className = medalha ? 'rank rank-medalha' : 'rank';
+        span.textContent = medalha || (rankAtual + 'º');
+      });
+    }
+
+    // mantém a linha de total sempre por último, mesmo depois da reordenação
+    // acima (appendChild sobre `visiveis` moveria uma linha de total já
+    // presente pro meio da tabela).
+    var linhaTotal = tabela.querySelector('tbody tr.linha-total-dash');
+    if (linhaTotal) {
+      tabela.querySelector('tbody').appendChild(linhaTotal);
+      recalcularTotalComparativa(linhaTotal, visiveis);
+    }
+
+    // o rank/medalha acima continua calculado pela chave do boletim; a
+    // ordem das linhas na tela é a da coluna escolhida (ou a padrão) — ver
+    // _ordenacao_tabelas.html.
+    if (window.AKOrdena) AKOrdena.reaplicar(tabela);
+
+    var painel = tabela.closest('.shell-panel');
+    var banner = painel ? painel.querySelector('.banner-dinamico') : null;
+    if (banner) recalcularBanner(painel.querySelector('.dash-wrap'), visiveis);
+
+    // Troca qual gráfico de dia-a-dia fica visível (ver
+    // render_interativo.monta_chart_switch) — só o Comparativo usa isso;
+    // nas outras abas essa div simplesmente não existe e o código abaixo
+    // não faz nada. Prioridade: supervisor filtrado > coordenador filtrado >
+    // 'total' (bloco inteiro). Se a chave escolhida não tiver painel próprio
+    // (ex.: grupo órfão sem supervisor real), cai de volta pro 'total'.
+    var chartSwitch = painel ? painel.querySelector('.chart-switch[data-aba="' + abaId + '"]') : null;
+    if (chartSwitch) {
+      var chave = (sup && sup !== 'Todos') ? ('sup:' + sup) : ((coord && coord !== 'Todos') ? ('coord:' + coord) : 'total');
+      var paineisChart = chartSwitch.querySelectorAll('.chart-panel');
+      var achouChave = Array.prototype.some.call(paineisChart, function(p){
+        return p.getAttribute('data-chart-key') === chave;
+      });
+      var chaveFinal = achouChave ? chave : 'total';
+      paineisChart.forEach(function(p){ p.hidden = p.getAttribute('data-chart-key') !== chaveFinal; });
+    }
+  }
+
+  var tabelas = document.querySelectorAll('.tabela-dashboard');
+  var selsCoord = document.querySelectorAll('.sel-coord');
+
+  // Com um coordenador filtrado, o <select> de supervisor da MESMA aba só
+  // mostra os supervisores dele (via <optgroup data-coord="...">, ver
+  // _monta_select_options) — sem filtro de coordenador (Todos), a lista de
+  // supervisor volta a ficar como estava (todo mundo). Se o supervisor
+  // selecionado não pertencer mais ao coordenador escolhido, volta pra
+  // "Todos" em vez de ficar escondido e selecionado ao mesmo tempo.
+  function aplicarCascataSup(coordValor, selSup){
+    var atual = selSup.value;
+    var aindaValido = (atual === 'Todos');
+    Array.from(selSup.querySelectorAll('optgroup')).forEach(function(og){
+      var mostra = (coordValor === 'Todos') || (og.getAttribute('data-coord') === coordValor);
+      og.hidden = !mostra;
+      if (mostra) {
+        Array.from(og.querySelectorAll('option')).forEach(function(opt){
+          if (opt.value === atual) aindaValido = true;
+        });
+      }
+    });
+    if (!aindaValido) selSup.value = 'Todos';
+  }
+
+  function sincronizarCascataDeTodos(){
+    document.querySelectorAll('.sel-sup').forEach(function(selSup){
+      var abaId = selSup.getAttribute('data-aba');
+      var selCoordDaAba = document.querySelector('.sel-coord[data-aba="' + abaId + '"]');
+      if (selCoordDaAba) aplicarCascataSup(selCoordDaAba.value, selSup);
+    });
+  }
+
+  tabelas.forEach(function(tabela){
+    aplicarFiltroTabela(tabela);
+    var abaId = tabela.getAttribute('data-aba');
+    document.querySelectorAll('.sel-coord[data-aba="' + abaId + '"], .sel-sup[data-aba="' + abaId + '"]')
+      .forEach(function(sel){ sel.addEventListener('change', function(){ aplicarFiltroTabela(tabela); }); });
+  });
+  sincronizarCascataDeTodos();
+
+  // Coordenador é o mesmo conceito em qualquer aba que tenha esse filtro —
+  // trocar num lado reflete no outro (ex.: Empresa/Presencial tem esse
+  // filtro tanto em Por Supervisor quanto em Por Consultor).
+  selsCoord.forEach(function(sel){
+    sel.addEventListener('change', function(){
+      selsCoord.forEach(function(outro){ if (outro !== sel) outro.value = sel.value; });
+      sincronizarCascataDeTodos();
+      tabelas.forEach(aplicarFiltroTabela);
+    });
+  });
+
+  {% if sincroniza_supervisor %}
+  // Supervisor sincronizado entre todas as abas — decisão do usuário,
+  // 2026-08-17, só pro dashboard de Pontos por enquanto (ver
+  // render_html_dashboard). Nos outros boletins (Zerados) o
+  // filtro de Supervisor continua independente por aba.
+  document.querySelectorAll('.sel-sup').forEach(function(sel){
+    sel.addEventListener('change', function(){
+      document.querySelectorAll('.sel-sup').forEach(function(outro){ if (outro !== sel) outro.value = sel.value; });
+      tabelas.forEach(aplicarFiltroTabela);
+    });
+  });
+  {% endif %}
+
+  // "Dias sem Indicar" (só existe no dashboard de Pontos) sempre sincroniza
+  // entre as abas que o mostram — é o mesmo critério em qualquer aba.
+  document.querySelectorAll('.sel-faixa').forEach(function(sel){
+    sel.addEventListener('change', function(){
+      document.querySelectorAll('.sel-faixa').forEach(function(outro){ if (outro !== sel) outro.value = sel.value; });
+      tabelas.forEach(aplicarFiltroTabela);
+    });
+  });
+
+  document.querySelectorAll('.shell-limpar').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var abaId = btn.getAttribute('data-aba');
+      var selCoord = document.querySelector('.sel-coord[data-aba="' + abaId + '"]');
+      var selSup = document.querySelector('.sel-sup[data-aba="' + abaId + '"]');
+      var selFaixa = document.querySelector('.sel-faixa[data-aba="' + abaId + '"]');
+      {% if sincroniza_supervisor %}
+      document.querySelectorAll('.sel-sup').forEach(function(outro){ outro.value = 'Todos'; });
+      {% else %}
+      if (selSup) selSup.value = 'Todos';
+      {% endif %}
+      if (selFaixa) document.querySelectorAll('.sel-faixa').forEach(function(outro){ outro.value = 'Todos'; });
+      if (selCoord) {
+        selCoord.value = 'Todos';
+        selsCoord.forEach(function(outro){ outro.value = 'Todos'; });
+        sincronizarCascataDeTodos();
+      }
+      tabelas.forEach(aplicarFiltroTabela);
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', initShell);
+</script>
+
+</body>
+</html>

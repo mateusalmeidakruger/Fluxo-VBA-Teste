@@ -1,0 +1,285 @@
+<style>
+/* ─── Tabelas no celular e no tablet (2026-10-21) ───────────────────────
+   Entra depois de _ordenacao_tabelas.html e _responsivo.html, só nos
+   dashboards HTML. O desktop (>1024px) não muda nada.
+
+   - Tablet (481–1024px): a tabela continua rolando de lado, mas a 1ª
+     coluna (nome) fica parada — não se perde de quem é a linha.
+   - Celular (≤480px): tabela de consultores vira CARTÕES — 1 por pessoa,
+     com todos os indicadores rotulados. Feito pra caber num print só: o
+     supervisor filtra o consultor, tira o print e manda. O topo do
+     cartão leva o boletim e o mês, pra o print não sair sem contexto.
+
+   Nada no HTML do Python muda: o <script> abaixo lê o cabeçalho e grava
+   os rótulos (data-rotulo/data-grupo) em cada célula. Ordenação e filtros
+   continuam mexendo nas mesmas <tr>. */
+
+/* ── Tablet: 1ª coluna fixa ─────────────────────────────────────────── */
+@media (max-width:1024px){
+  .tbl-wrap table .ak-fixa{position:sticky;left:0;z-index:2;
+    background:var(--ak-fixa-bg,#fff);box-shadow:inset -1px 0 0 var(--line,#E2E8F0)}
+  .tbl-wrap table thead .ak-fixa{z-index:3}
+}
+
+/* ── Celular: cartões ───────────────────────────────────────────────── */
+.ak-c-ordem{display:none}
+@media (max-width:480px){
+  .tbl-wrap:has(> table.ak-cartoes){overflow:visible;border-radius:0;border:0;box-shadow:none;background:transparent}
+  table.ak-cartoes{display:block;width:100%;min-width:0 !important;border:0;background:transparent}
+  table.ak-cartoes thead{display:none}
+  table.ak-cartoes tbody{display:block}
+
+  table.ak-cartoes tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;
+    margin:0 0 12px;padding:14px 14px 16px;background:#fff;border:1px solid var(--line,#E2E8F0);
+    border-radius:12px}
+  table.ak-cartoes.ak-c-grupos tbody tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+  table.ak-cartoes tbody tr[hidden]{display:none !important}
+
+  table.ak-cartoes tbody td{display:block;min-width:0 !important;padding:0 !important;border:0 !important;
+    background:transparent !important;text-align:left !important;white-space:normal !important;
+    position:static !important;box-shadow:none !important;font-size:15px}
+  table.ak-cartoes tbody tr:hover td{background:transparent !important}
+
+  /* rótulo da coluna, em cima do valor */
+  table.ak-cartoes tbody td[data-rotulo]::before{content:attr(data-rotulo);display:block;margin-bottom:4px;
+    font:700 10.5px/1.25 'Inter',-apple-system,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--muted,#64748B)}
+
+  /* cabeça do cartão: contexto (boletim · mês) + nome */
+  table.ak-cartoes tbody td.ak-c-nome{grid-column:1/-1;padding-bottom:12px !important;
+    border-bottom:1px solid var(--line,#E2E8F0) !important}
+  table.ak-cartoes tbody td.ak-c-nome::before{content:attr(data-contexto);display:block;margin-bottom:8px;
+    font:600 11px/1.3 'Inter',-apple-system,system-ui,sans-serif;letter-spacing:.04em;color:var(--muted,#64748B);
+    text-transform:none}
+  table.ak-cartoes .nm,table.ak-cartoes .nm-i .n,table.ak-cartoes .nm-i .st{white-space:normal}
+  table.ak-cartoes .nm-i{min-width:0 !important}
+  table.ak-cartoes .nm-i .n{font-size:16px}
+  table.ak-cartoes .nm-i .st{font-size:10.5px}
+
+  /* célula que precisa da largura toda (barras de progresso, várias linhas) */
+  table.ak-cartoes tbody td.ak-c-larga{grid-column:1/-1}
+  table.ak-cartoes .with-bar,table.ak-cartoes .fve-cell{justify-content:flex-start}
+
+  /* valores um pouco maiores que na tabela — é o que vai no print */
+  table.ak-cartoes .mid,table.ak-cartoes .big,table.ak-cartoes .conta-c,table.ak-cartoes .get-c,
+  table.ak-cartoes .opp-c,table.ak-cartoes .pend-c,table.ak-cartoes .pts-conta,
+  table.ak-cartoes .pts-cred{font-size:17px}
+  table.ak-cartoes .var{font-size:13px}
+  table.ak-cartoes .diff-tag{display:block;width:max-content;margin:4px 0 0;font-size:11px}
+
+  /* Comparativo: cada grupo (Indicações, Contas Abertas, Credenciamento)
+     vira uma faixa de 3 colunas — mês anterior, mês atual, variação —
+     com o nome do grupo em cima */
+  table.ak-c-grupos tbody td.ak-c-g{position:relative !important;padding-top:36px !important}
+  table.ak-c-grupos tbody td.ak-c-g-ini::after{content:attr(data-grupo);position:absolute;top:0;left:0;
+    width:calc(300% + 16px);padding-top:10px;border-top:1px solid var(--line-soft,#EEF2F6);
+    font:700 12.5px/1.2 'Inter',-apple-system,system-ui,sans-serif;color:var(--ink,#0F172A)}
+  table.ak-c-grupos tbody tr > td.ak-c-g-ini.ak-c-g-1::after{border-top:0;padding-top:0}
+  table.ak-c-grupos tbody tr > td.ak-c-g-1{padding-top:24px !important}
+  /* Comparativo: "Proj. mês" é a 4ª coluna do grupo — ocupa a linha inteira
+     embaixo das 3 do grupo, senão o próximo grupo começa desalinhado */
+  table.ak-c-grupos tbody td.proj-cell{grid-column:1/-1;padding:8px 10px !important;
+    background:#fbf7ee !important;border-radius:8px;display:flex !important;align-items:baseline;gap:10px;flex-wrap:wrap}
+  table.ak-c-grupos tbody td.proj-cell[data-rotulo]::before{margin:0;width:auto}
+  table.ak-c-grupos tbody td.proj-cell .proj-n{display:inline;margin:0;font-size:12px}
+  table.ak-c-grupos tbody tr > td.proj-cell.ak-c-g-1{padding-top:8px !important}
+
+  /* linha de total vira o cartão da equipe, visualmente diferente do de
+     uma pessoa — ninguém confunde o total do time com o do consultor */
+  table.ak-cartoes tbody tr.ak-c-total{background:var(--bg,#F8FAFC);border:1.5px dashed var(--line,#CBD5E1)}
+  table.ak-cartoes tbody tr.ak-c-total td.ak-c-vazio{display:none}
+  table.ak-cartoes tbody tr.ak-c-total td.ak-c-nome{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+
+  /* ordenar sem cabeçalho: um select na barrinha "Ordenado por" */
+  .ak-ordem-bar:has(.ak-c-ordem){flex-wrap:wrap;justify-content:space-between}
+  .ak-ordem-bar .ak-ordem-info{display:none}
+  .ak-c-ordem{display:flex;align-items:center;gap:8px;flex:1 1 100%;font:600 12px 'Inter',-apple-system,system-ui,sans-serif;color:var(--muted,#64748B)}
+  .ak-c-ordem select{flex:1 1 0;width:0;min-width:0;padding:8px 10px;font:500 14px 'Inter',-apple-system,system-ui,sans-serif;
+    border:1px solid var(--line,#CBD5E1);border-radius:8px;background:#fff;color:var(--ink,#0F172A)}
+  .ak-c-ordem button{appearance:none;border:1px solid var(--line,#CBD5E1);background:#fff;border-radius:8px;
+    padding:8px 11px;font:700 14px 'Inter',sans-serif;color:var(--ink,#0F172A);cursor:pointer}
+}
+</style>
+<script>
+(function(){
+  function texto(el){
+    if (!el) return '';
+    var c = el.cloneNode(true);
+    c.querySelectorAll('.ak-seta,svg').forEach(function(x){ x.remove(); });
+    c.querySelectorAll('br').forEach(function(x){ x.replaceWith(' '); });
+    c.querySelectorAll('*').forEach(function(x){ x.before(' '); x.after(' '); });
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function ehTotal(tr){ return /(^|[\s-])total([\s-]|$)/.test(tr.className); }
+
+  // Mesmo mapeamento do cabeçalho que a ordenação usa (colspan/rowspan):
+  // devolve, por coluna, o <th> folha e o <th> do grupo acima dele.
+  function colunas(thead){
+    var grade = [];
+    Array.from(thead.rows).forEach(function(tr, r){
+      grade[r] = grade[r] || [];
+      var c = 0;
+      Array.from(tr.cells).forEach(function(th){
+        while (grade[r][c]) c++;
+        for (var i = 0; i < (th.rowSpan || 1); i++) {
+          grade[r + i] = grade[r + i] || [];
+          for (var j = 0; j < (th.colSpan || 1); j++) grade[r + i][c + j] = th;
+        }
+        c += th.colSpan || 1;
+      });
+    });
+    var n = Math.max.apply(null, grade.map(function(l){ return l.length; }));
+    var cols = [];
+    for (var c = 0; c < n; c++) {
+      var folha = null, grupo = null;
+      for (var r = grade.length - 1; r >= 0; r--) {
+        var th = grade[r][c];
+        if (!th) continue;
+        if (!folha) folha = th;
+        else if (th !== folha && (th.colSpan || 1) > 1) { grupo = th; break; }
+      }
+      cols.push({folha: folha, grupo: grupo});
+    }
+    return cols;
+  }
+
+  function contexto(tabela, varias){
+    var page = tabela.closest('.page') || document;
+    var tag = page.querySelector('.banner .tag'), data = page.querySelector('.banner .date');
+    var partes = [];
+    if (tag) partes.push(texto(tag).replace(/\s*·\s*Almeida Kruger\s*$/i, ''));
+    if (varias) {
+      var sec = tabela.closest('.section');
+      var bloco = tabela.closest('.table-block') || sec;
+      var tit = bloco && (bloco.querySelector('.table-h .tt') || bloco.querySelector('.sec-title'));
+      // "Pontos M0/M1 · Outubro" — o mês já vai no fim da linha
+      var t = tit ? texto(tit).replace(/\s*·\s*[A-Za-zÀ-ú]+$/, '') : '';
+      if (t) partes.push(t);
+    }
+    if (data) partes.push(texto(data).replace(/\s*·\s*/, '/'));
+    return partes.join(' · ');
+  }
+
+  // fundo opaco pra 1ª coluna fixa: o primeiro fundo não transparente acima
+  function fundoDe(el){
+    for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
+      var bg = getComputedStyle(e).backgroundColor;
+      if (bg && bg !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bg)) return bg;
+    }
+    return '#fff';
+  }
+
+  function prepararFixa(tabela, cols){
+    if (!tabela.closest('.tbl-wrap') || cols.length < 3) return;
+    var th0 = cols[0].folha;
+    if (th0) { th0.classList.add('ak-fixa'); th0.style.setProperty('--ak-fixa-bg', fundoDe(th0)); }
+    Array.from(tabela.tBodies[0].rows).forEach(function(tr){
+      var td = tr.cells[0];
+      if (!td || (td.colSpan || 1) > 1 && tr.classList.contains('row-detail')) return;
+      td.classList.add('ak-fixa');
+      td.style.setProperty('--ak-fixa-bg', fundoDe(td));
+    });
+  }
+
+  function prepararCartoes(tabela, cols, varias){
+    var tbody = tabela.tBodies[0];
+    tabela.classList.add('ak-cartoes');
+    var temGrupo = cols.some(function(c){ return c.grupo; });
+    if (temGrupo) tabela.classList.add('ak-c-grupos');
+    var ctx = contexto(tabela, varias);
+
+    // posição de cada coluna dentro do grupo, e nº do grupo
+    var nGrupo = 0, ultimo = null;
+    cols.forEach(function(c){
+      if (c.grupo && c.grupo !== ultimo) { nGrupo++; c.ini = true; }
+      c.nGrupo = c.grupo ? nGrupo : 0;
+      ultimo = c.grupo;
+    });
+
+    Array.from(tbody.rows).forEach(function(tr){
+      var total = ehTotal(tr);
+      if (total) tr.classList.add('ak-c-total');
+      var col = 0;
+      Array.from(tr.cells).forEach(function(td){
+        var span = td.colSpan || 1, c = cols[col] || {};
+        col += span;
+        if (col - span === 0) {                     // 1ª coluna: nome / "Total"
+          td.classList.add('ak-c-nome');
+          td.setAttribute('data-contexto', total ? ctx + ' · equipe inteira' : ctx);
+          return;
+        }
+        if (span > 1) { td.classList.add('ak-c-larga'); return; }
+        var rot = texto(c.folha);
+        if (rot) td.setAttribute('data-rotulo', rot);
+        if (c.grupo) {
+          td.classList.add('ak-c-g');
+          if (c.nGrupo === 1) td.classList.add('ak-c-g-1');
+          if (c.ini) {
+            td.classList.add('ak-c-g-ini');
+            td.setAttribute('data-grupo', texto(c.grupo));
+          }
+        }
+        if (td.querySelector('.prog-block, .mini-bar, .evo-eq') || td.querySelectorAll('.prog-block').length > 1)
+          td.classList.add('ak-c-larga');
+        if (total && /^[—–\-]*$/.test(texto(td))) td.classList.add('ak-c-vazio');
+      });
+    });
+
+    // ordenar sem o cabeçalho (que some no celular): select + inverter
+    var wrap = tabela.closest('.tbl-wrap') || tabela;
+    var bar = wrap.previousElementSibling;
+    var ths = Array.from(tabela.tHead.querySelectorAll('th.ak-ord'));
+    if (!bar || !bar.classList.contains('ak-ordem-bar') || !ths.length) return;
+    var lbl = document.createElement('label');
+    lbl.className = 'ak-c-ordem';
+    lbl.appendChild(document.createTextNode('Ordenar por'));
+    var sel = document.createElement('select');
+    ths.forEach(function(th, i){
+      var o = document.createElement('option');
+      o.value = i;
+      o.textContent = (th.getAttribute('title') || texto(th)).replace(/^Ordenar por /, '');
+      sel.appendChild(o);
+    });
+    var inv = document.createElement('button');
+    inv.type = 'button';
+    inv.title = 'Inverter a ordem';
+    inv.setAttribute('aria-label', 'Inverter a ordem');
+    lbl.appendChild(sel);
+    lbl.appendChild(inv);
+    bar.insertBefore(lbl, bar.firstChild);
+    function sincroniza(){
+      var i = ths.findIndex(function(th){ return th.classList.contains('ak-ativa'); });
+      if (i >= 0) sel.value = i;
+      var asc = i >= 0 && ths[i].getAttribute('aria-sort') === 'ascending';
+      inv.textContent = asc ? '▲' : '▼';
+    }
+    sel.addEventListener('change', function(){ ths[+sel.value].click(); sincroniza(); });
+    inv.addEventListener('click', function(){
+      var i = ths.findIndex(function(th){ return th.classList.contains('ak-ativa'); });
+      ths[i >= 0 ? i : +sel.value].click();
+      sincroniza();
+    });
+    bar.addEventListener('click', function(){ setTimeout(sincroniza, 0); });
+    tabela.tHead.addEventListener('click', function(){ setTimeout(sincroniza, 0); });
+    sincroniza();
+  }
+
+  function iniciar(){
+    var tabelas = Array.from(document.querySelectorAll('table')).filter(function(t){
+      return t.tHead && t.tBodies[0];
+    });
+    var deConsultor = tabelas.filter(function(t){ return t.tBodies[0].querySelector('.nm-i'); });
+    tabelas.forEach(function(t){
+      var cols = colunas(t.tHead);
+      prepararFixa(t, cols);
+      if (deConsultor.indexOf(t) >= 0) {
+        var pagina = t.closest('.page') || document;
+        var varias = deConsultor.filter(function(o){ return (o.closest('.page') || document) === pagina; }).length > 1;
+        prepararCartoes(t, cols, varias);
+      }
+    });
+  }
+  // depois da ordenação (que registra o DOMContentLoaded antes deste)
+  document.addEventListener('DOMContentLoaded', iniciar);
+})();
+</script>

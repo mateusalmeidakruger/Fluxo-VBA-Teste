@@ -1,0 +1,154 @@
+{% include '_head_css_pontos.html' %}
+<body>
+
+<div class="page">
+
+  <!-- BANNER -->
+  <header class="banner">
+    <div class="banner-grid">
+      <div class="top">
+        <span class="tag">Pontos · Almeida Kruger</span>
+        <span class="date">{{ mes_ref_nome }} · {{ ano_ref }}</span>
+      </div>
+      <div>
+        <h1>{{ titular_primeiro_nome }}<br><span class="light">{{ titular_resto_nome }}</span></h1>
+        <p class="epigraph">Da equipe, <b>{{ resumo.forte }} de {{ resumo.total }}</b> estão há <b>15 dias ou mais</b> sem indicar no FVE — pontuação M0/M1 acumulada de <b>{{ fmt_int(resumo.pontos_total) }} pontos</b> em {{ mes_ref_nome_lower }}.</p>
+        <div class="meta-row">
+          <span>{{ papel_label }} {{ projeto }}</span>
+          {% if mostrar_upline %}<span>Coordenação {{ coordenador }}</span>{% endif %}
+          <span>{{ resumo.total }} consultores ativos analisados</span>
+        </div>
+      </div>
+      <div class="totem-row">
+        <div class="totem equipe">
+          <div class="lbl">Equipe Ativa</div><div class="v num">{{ resumo.total }}</div><div class="sub">consultores</div>
+        </div>
+        <div class="totem atencao">
+          <div class="lbl">Atenção · 15+ dias</div><div class="v num">{{ resumo.forte }}</div>
+          <div class="sub">{{ resumo.pct_forte }}% da equipe</div>
+        </div>
+        <div class="totem pontos">
+          <div class="lbl">Pontos M0/M1</div><div class="v num">{{ fmt_int(resumo.pontos_total) }}</div><div class="sub">Conta + Credenciamento</div>
+        </div>
+        <div class="totem oportunidade">
+          <div class="lbl">Oportunidade M0/M1</div><div class="v num">{{ fmt_int(resumo.opp_total) }}</div><div class="sub">de pontos</div>
+        </div>
+      </div>
+    </div>
+    <div class="footnote">
+      <span class="dot"></span>
+      <span><b>Última indicação</b> e <b>dias sem indicar</b> olham todo o FVE carregado (AK + JGK); <b>Indicações do Mês</b> conta só quem tem Data Indicação em {{ mes_ref_nome_lower }}/{{ ano_ref }} — zero no mês vira o selo "Zerada esse mês"</span>
+    </div>
+    <div class="footnote">
+      <span class="dot"></span>
+      <span><b>Pontos M0/M1</b> e <b>Oportunidade de Pontos M0/M1</b> (ambos sempre M0/M1, nunca M2) são de {{ mes_ref_nome_lower }}/{{ ano_ref }}, somando <b>Conta Corrente PJ + Credenciamento</b>, sem filtro de status</span>
+    </div>
+    <div class="footnote">
+      <span class="dot"></span>
+      <span>Os totais de <b>Pontos M0/M1</b> deste banner somam <b>toda a equipe</b>, inclusive quem foi desligado, está afastado, de licença ou gestante neste mês — a tabela de "Pontos M0/M1" abaixo mostra só quem está <b>ativo ou de férias</b>, por isso a soma das linhas visíveis pode ficar abaixo destes totais.</span>
+    </div>
+  </header>
+
+  <!-- SEÇÃO 1: INDICAÇÕES FVE -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title"><span class="swatch"></span>Indicações FVE</div>
+      <div class="sec-meta">Recência por {{ linha_label_lower }}</div>
+    </div>
+
+    {% if nivel == 'supervisor' %}
+    <div class="nota-tabela">Consultores ordenados por <b>dias sem indicar</b> (maior → menor). O fundo da coluna "Dias sem Indicar" fica mais vermelho conforme o tempo aumenta: até 3 dias sem cor, 4-7 leve, 8-14 médio, 15+ forte. Quem nunca indicou (nos dados carregados) entra na faixa mais forte. A coluna <b>Indicações do Mês</b> conta só {{ mes_ref_nome_lower }}/{{ ano_ref }} — quem não teve nenhuma indicação nesse mês aparece com o selo <b>"Zerada esse mês"</b>, mesmo que já tenha indicado em meses anteriores.</div>
+    {% else %}
+    <div class="nota-tabela">Cada linha resume a equipe de consultores daquele {{ linha_label_lower }} — não é 1 pessoa, é o time todo, ordenado por quantos estão na faixa <b>15+ dias sem indicar</b> (maior → menor). As colunas mostram quantos ativos de cada time estão em cada faixa.</div>
+    {% endif %}
+
+    <div class="table-block">
+      <div class="table-h">
+        <div class="tt"><span class="tt-tag">Indicações</span>Recência FVE</div>
+        <div class="tt-cnt">{{ linha_total }} {{ linha_label_lower }}(es)</div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            {% if nivel == 'supervisor' %}
+            <tr>
+              <th class="l">{{ linha_label }}</th>
+              <th>Última Indicação</th>
+              <th>Dias sem Indicar</th>
+              <th>Indicações do Mês</th>
+            </tr>
+            {% else %}
+            <tr>
+              <th class="l">{{ linha_label }}</th>
+              <th>0-3 dias</th>
+              <th>4-7 dias</th>
+              <th>8-14 dias</th>
+              <th>15+ dias</th>
+              <th>% Atenção</th>
+              <th>Indicações do Mês</th>
+            </tr>
+            {% endif %}
+          </thead>
+          <tbody>
+            {{ rows_fve_html|safe }}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 2: PONTOS M0/M1 -->
+  <section class="section">
+    <div class="sec-head">
+      <div class="sec-title"><span class="swatch get"></span>Pontos M0/M1</div>
+      <div class="sec-meta">{{ mes_ref_nome }} · {{ linha_label_lower }} por {{ linha_label_lower }}</div>
+    </div>
+
+    <div class="nota-tabela">{{ 'Consultores' if nivel == 'supervisor' else (linha_label + 'es') }} ordenados por <b>Pontos Total M0/M1</b> (maior → menor). Considera só <b>Conta Corrente PJ</b> e <b>Credenciamento</b> (sem M2), somando a coluna de pontos independente do status da linha. <b>Toda coluna desta seção — Pontos e Oportunidade — é M0/M1</b>; M2 nunca entra aqui.</div>
+    <div class="nota-tabela">Os cards abaixo somam <b>toda a equipe</b> (inclusive desligado, afastamento, licença e gestante) — a linha "Total" no fim da tabela soma só as linhas que aparecem nela, ou seja, só <b>ativo ou de férias</b>.</div>
+
+    <div class="status-cards">
+      <div class="s-card card-total"><div class="s-lbl">Pontos Total M0/M1</div><div class="s-val num">{{ fmt_int(resumo.pontos_total) }}</div></div>
+      <div class="s-card card-conta"><div class="s-lbl">Pontos Conta M0/M1</div><div class="s-val num">{{ fmt_int(resumo.pontos_conta) }}</div></div>
+      <div class="s-card card-cred"><div class="s-lbl">Pontos Cred. M0/M1</div><div class="s-val num">{{ fmt_int(resumo.pontos_cred) }}</div></div>
+      <div class="s-card card-total"><div class="s-lbl">Oportunidade Total M0/M1</div><div class="s-val num">{{ fmt_int(resumo.opp_total) }}</div></div>
+      <div class="s-card card-conta"><div class="s-lbl">Oportunidade Conta M0/M1</div><div class="s-val num">{{ fmt_int(resumo.opp_conta) }}</div></div>
+      <div class="s-card card-cred"><div class="s-lbl">Oportunidade Cred. M0/M1</div><div class="s-val num">{{ fmt_int(resumo.opp_cred) }}</div></div>
+    </div>
+
+    <div class="table-block">
+      <div class="table-h">
+        <div class="tt"><span class="tt-tag">Pontos</span>M0/M1 · {{ mes_ref_nome }}</div>
+        <div class="tt-cnt">{{ linha_total }} {{ linha_label_lower }}(es)</div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th class="l">{{ linha_label }}</th>
+              <th>Pontos Conta M0/M1</th>
+              <th>Pontos Credenciamento M0/M1</th>
+              <th>Pontos Total M0/M1</th>
+              <th>Oportunidade Conta M0/M1</th>
+              <th>Oportunidade Credenciamento M0/M1</th>
+              <th>Oportunidade Total M0/M1</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{ rows_pontos_html|safe }}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="row">
+      <span class="ak">Almeida <em>Kruger</em></span>
+      <span>Pontos · gerado em {{ data_geracao }} · Confidencial</span>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

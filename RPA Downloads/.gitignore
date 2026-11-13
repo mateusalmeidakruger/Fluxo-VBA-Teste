@@ -1,0 +1,18 @@
+# Sessão logada do Outlook Web e dos portais: nunca versionar
+perfil_edge/
+perfil_navegador/
+
+# Dados de produção e nomes de pessoas
+logs/
+temp_downloads/
+backups_supervisores/
+
+# Backups manuais (o git faz esse papel agora)
+*_backup_*.py
+config_backup_*.json
+
+# Gravação anterior tem login digitado
+gravacoes/*_anterior.py
+
+__pycache__/
+*.pyc

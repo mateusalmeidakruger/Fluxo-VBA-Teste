@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comparativo {{ mes_nome }} · {{ nome_cab }}{% if nome_resto %} {{ nome_resto }}{% endif %}</title>
+{% include 'comparativo_v2/_estilo.html' %}
+{% include 'comparativo_v2/_interacao.html' %}
+</head>
+<body>
+<div class="v2-pagina">
+
+  <header class="v2-cab">
+    <div class="v2-cab-topo">
+      <span class="v2-marca">Comparativo · {{ mes_nome }} {{ ano }}</span>
+      <a class="v2-como-ler" href="#como-ler">Como ler</a>
+    </div>
+    <h1 class="v2-titular">{{ nome_cab }}{% if nome_resto %} <span class="v2-titular-resto">{{ nome_resto }}</span>{% endif %}</h1>
+    {% if papel %}<p class="v2-cab-meta">{{ papel }}{% if coordenador %} · Coordenação {{ coordenador }}{% endif %}</p>{% endif %}
+    <p class="v2-cab-meta">Atualizado até {{ atualizado }} · {{ dias_trab }} de {{ dias_proj }} dias úteis · {{ ativos }} consultores ativos</p>
+  </header>
+
+  <main>
+    <section class="v2-bloco" aria-labelledby="v2-t-fech">
+      <h2 class="v2-titulo" id="v2-t-fech">Fechamento projetado</h2>
+      <p class="v2-sub">Se o ritmo de {{ mes_atual|lower }} se mantiver, o mês fecha assim, comparado com {{ mes_ant_min }} fechado.</p>
+      {{ hero|safe }}
+      <div class="v2-empate-linha">{{ empate|safe }}{{ botao('empate')|safe }}</div>
+    </section>
+
+    <section class="v2-bloco" aria-labelledby="v2-t-ritmo">
+      <h2 class="v2-titulo" id="v2-t-ritmo">Ritmo nos mesmos dias úteis {{ botao('ritmo')|safe }}</h2>
+      <p class="v2-sub">Acumulado de {{ mes_ant_min }} → {{ mes_atual|lower }} no mesmo número de dias úteis. {{ botao('falta')|safe }}</p>
+      {{ ritmo|safe }}
+    </section>
+
+    <section class="v2-bloco" aria-labelledby="v2-t-fve">
+      <h2 class="v2-titulo" id="v2-t-fve">Indicações no FVE {{ botao('status_fve')|safe }}</h2>
+      <p class="v2-sub"><strong class="v2-num">{{ fve_total }}</strong> indicações em {{ dias_uteis }} dias úteis · média de {{ fve_media }} por dia. Situação atual de cada uma:</p>
+      {{ barra|safe }}
+      {% if grafico %}
+      <h3 class="v2-subtitulo">Por dia</h3>
+      <p class="v2-grafico-leg"><span class="v2-leg-cor v2-leg-cor--ind"></span>Indicações, nas cores acima <span class="v2-leg-cor v2-leg-cor--cred"></span>Credenciamento</p>
+      {{ grafico|safe }}
+      {% endif %}
+    </section>
+
+    <section class="v2-bloco v2-equipe" aria-labelledby="v2-t-equipe">
+      <h2 class="v2-titulo" id="v2-t-equipe">Equipe</h2>
+      <div class="v2-lista-topo">
+        <p class="v2-sub">Resultado por {{ singular }} · {{ n_linhas }} {{ plural }} na lista, <span class="v2-ordem-desc">pior projeção de contas primeiro</span> {{ botao('totais')|safe }}</p>
+        {% include 'comparativo_v2/_ordenar.html' %}
+      </div>
+      <div class="v2-tabela-wrap">
+        <table class="v2-tabela">
+          <thead>{{ thead|safe }}</thead>
+          <tbody>
+            {{ linhas|safe }}
+            {{ total|safe }}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="v2-bloco v2-como-ler-bloco">
+      {{ glossario|safe }}
+      <div class="v2-periodos">
+        <h3>Períodos comparados</h3>
+        <dl>
+          {% for rotulo, texto in periodos_nota %}<div><dt>{{ rotulo }}</dt><dd>{{ texto }}</dd></div>{% endfor %}
+        </dl>
+        <p>Cada métrica tem sua própria janela: indicações nunca contam o dia de hoje e o Portal AK atualiza com atraso{% if portal %} ({{ portal }}){% endif %}.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="v2-rodape">Almeida Kruger · Comparativo gerado em {{ data_geracao }} · Confidencial</footer>
+</div>
+
+</body>
+</html>

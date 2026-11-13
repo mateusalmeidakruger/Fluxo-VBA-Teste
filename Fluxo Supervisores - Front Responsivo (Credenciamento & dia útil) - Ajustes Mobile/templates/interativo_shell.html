@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="ak-sem-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ titulo }}</title>
+<script>document.documentElement.classList.remove('ak-sem-js');</script>
+<style>
+{{ css_boletim|safe }}
+
+/* ─── Shell interativo (abas/filtros) — não faz parte do boletim original ─── */
+[hidden]{display:none !important}
+.shell-topbar{position:sticky;top:0;z-index:50;background:#0B1027;color:#fff;
+  padding:12px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+  font-family:'Inter',-apple-system,system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.shell-tabs{display:flex;gap:4px}
+.shell-tab{appearance:none;border:none;background:transparent;color:rgba(255,255,255,.65);
+  font:600 13px 'Inter',sans-serif;padding:8px 16px;border-radius:8px;cursor:pointer;letter-spacing:.02em}
+.shell-tab:hover{color:#fff;background:rgba(255,255,255,.08)}
+.shell-tab.active{color:#0B1027;background:#F59E0B}
+.shell-filtros{display:flex;align-items:center;gap:14px;font-size:12px;color:rgba(255,255,255,.7);flex-wrap:wrap}
+.shell-filtros label{display:flex;align-items:center;gap:6px}
+.shell-filtros select{font:500 13px 'Inter',sans-serif;padding:6px 10px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.25);background:#161B33;color:#fff;cursor:pointer;max-width:260px}
+.shell-filtros select:focus{outline:2px solid #F59E0B}
+/* boletim original é pensado pra PDF (1140px) — só a aba Geral (visão
+   agregada, com mais colunas) ficava apertada na tela; a aba Por
+   Supervisor mostra o board de 1 pessoa só (igual ao PDF dela) e estava
+   boa na largura original, então a mudança não entra lá. */
+.shell-panel[data-panel="geral"] .page{max-width:1400px}
+.tabela-consultor-wrap{max-width:1400px;margin:24px auto;padding:0 24px 40px}
+.tabela-consultor-wrap + .tabela-consultor-wrap{margin-top:0;padding-top:0}
+.tabela-consultor-titulo{font:700 15px 'Inter',sans-serif;color:var(--ink,#0A0F1E);margin:0 0 12px}
+.shell-nota{max-width:1400px;margin:20px auto 0;padding:0 24px;font-size:12.5px;color:var(--muted,#94A3B8)}
+
+/* ─── Abas sem JavaScript (2026-11-10) — mesma solução do
+   dashboard_shell.html: na pré-visualização de anexo do celular não roda
+   script, então as abas trocam só com CSS (rádio + rótulo) e um aviso
+   diz que os filtros precisam do navegador. ─── */
+.ak-aba-radio{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+.shell-tabs.ak-tabs-sem-js,.ak-aviso-sem-js{display:none}
+html.ak-sem-js .shell-tabs:not(.ak-tabs-sem-js),html.ak-sem-js .shell-filtros{display:none !important}
+html.ak-sem-js .shell-tabs.ak-tabs-sem-js{display:flex}
+html.ak-sem-js .ak-aviso-sem-js{display:block;width:100%;margin:0;font:500 12.5px/1.4 'Inter',sans-serif;color:rgba(255,255,255,.75)}
+html.ak-sem-js body .shell-panel{display:none !important}
+{% for id_aba in ['geral', 'supervisor', 'consultor'] %}
+html.ak-sem-js #ak-aba-{{ id_aba }}:checked ~ .shell-panel[data-panel="{{ id_aba }}"]{display:block !important}
+html.ak-sem-js #ak-aba-{{ id_aba }}:checked ~ .shell-topbar label[for="ak-aba-{{ id_aba }}"]{color:#0B1027;background:#F59E0B}
+{% endfor %}
+</style>
+{% include '_ordenacao_tabelas.html' %}
+{% include '_responsivo.html' %}
+{% include '_tabela_cartoes.html' %}
+{% include '_grafico_dias.html' %}
+</head>
+<body>
+
+<input type="radio" name="ak-aba" class="ak-aba-radio" id="ak-aba-geral" checked tabindex="-1" aria-hidden="true">
+<input type="radio" name="ak-aba" class="ak-aba-radio" id="ak-aba-supervisor" tabindex="-1" aria-hidden="true">
+{% if mostrar_aba_consultor %}
+<input type="radio" name="ak-aba" class="ak-aba-radio" id="ak-aba-consultor" tabindex="-1" aria-hidden="true">
+{% endif %}
+
+<div class="shell-topbar">
+  <div class="shell-tabs">
+    <button type="button" class="shell-tab active" data-tab="geral">Geral</button>
+    <button type="button" class="shell-tab" data-tab="supervisor">Por Executivo</button>
+    {% if mostrar_aba_consultor %}
+    <button type="button" class="shell-tab" data-tab="consultor">Por Consultor</button>
+    {% endif %}
+  </div>
+  <div class="shell-tabs ak-tabs-sem-js">
+    <label class="shell-tab" for="ak-aba-geral">Geral</label>
+    <label class="shell-tab" for="ak-aba-supervisor">Por Executivo</label>
+    {% if mostrar_aba_consultor %}
+    <label class="shell-tab" for="ak-aba-consultor">Por Consultor</label>
+    {% endif %}
+  </div>
+  <p class="ak-aviso-sem-js">Esta pré-visualização não roda os filtros. Para escolher o supervisor ou filtrar a lista, abra o arquivo no navegador (Chrome ou Safari).</p>
+  <div class="shell-filtros" data-tab-filtros="supervisor" hidden>
+    <label>Supervisor
+      <select id="sel-sup-panel">{{ select_supervisor_html|safe }}</select>
+    </label>
+    {% if filtro_classificacao %}
+    <label>Classificação
+      <select id="sel-classificacao-panel">{{ select_classificacao_html|safe }}</select>
+    </label>
+    {% endif %}
+  </div>
+  {% if mostrar_aba_consultor %}
+  <div class="shell-filtros" data-tab-filtros="consultor" hidden>
+    {% if filtro_coordenador %}
+    <label>Coordenador
+      <select id="sel-coord-cons">{{ select_coord_consultor_html|safe }}</select>
+    </label>
+    {% endif %}
+    <label>Supervisor
+      <select id="sel-sup-cons">{{ select_sup_consultor_html|safe }}</select>
+    </label>
+  </div>
+  {% endif %}
+</div>
+
+<div class="shell-panel" data-panel="geral">
+{{ geral_html|safe }}
+</div>
+
+<div class="shell-panel" data-panel="supervisor" hidden>
+{{ paineis_supervisor_html|safe }}
+</div>
+
+{% if mostrar_aba_consultor %}
+<div class="shell-panel" data-panel="consultor" hidden>
+  <p class="shell-nota">Todo mundo da equipe, numa lista só — use os filtros acima pra restringir.</p>
+  {{ tabelas_consultor_html|safe }}
+</div>
+{% endif %}
+
+<script>
+function initShell(){
+  var tabButtons = document.querySelectorAll('.shell-tab');
+  var panels = document.querySelectorAll('.shell-panel');
+  var filtros = document.querySelectorAll('.shell-filtros');
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tab = btn.getAttribute('data-tab');
+      tabButtons.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      panels.forEach(function(p){ p.hidden = p.getAttribute('data-panel') !== tab; });
+      filtros.forEach(function(f){ f.hidden = f.getAttribute('data-tab-filtros') !== tab; });
+    });
+  });
+
+  var selSupPanel = document.getElementById('sel-sup-panel');
+  var selClassificacaoPanel = document.getElementById('sel-classificacao-panel');
+  var selCoordCons = document.getElementById('sel-coord-cons');
+  var selSupCons = document.getElementById('sel-sup-cons');
+  var supPanels = document.querySelectorAll('.sup-panel');
+  var linhasClassificacao = document.querySelectorAll('.sup-panel tr[data-classificacao]');
+  var linhasCons = document.querySelectorAll('.tabela-consultor tbody tr');
+  var MEDALHAS = {1: '🥇', 2: '🥈', 3: '🥉'};
+
+  function mostrarPainelSupervisor(nome){
+    supPanels.forEach(function(p){ p.hidden = p.getAttribute('data-sup') !== nome; });
+  }
+
+  // Filtra as linhas de executivo dentro do(s) board(s) da aba Por
+  // Supervisor pela Classificação (Verde/Amarelo/...) — só existe no
+  // Gatilho (ver filtro_classificacao em render_html_interativo). Roda
+  // sobre todos os painéis (não só o visível); não afeta a linha "Total da
+  // equipe", que não tem data-classificacao (ela é recalculada à parte, ver
+  // recalcularTotalGatilho).
+  function aplicarFiltroClassificacao(){
+    if (!selClassificacaoPanel) return;
+    var valor = selClassificacaoPanel.value;
+    linhasClassificacao.forEach(function(tr){
+      tr.hidden = (valor !== 'Todos') && (tr.getAttribute('data-classificacao') !== valor);
+    });
+    recalcularTotalGatilho();
+  }
+
+  // Soma Pontos Conta/GET só das linhas VISÍVEIS de cada painel de
+  // supervisor e atualiza a linha "Total da equipe" dele — sem isso, o
+  // total ficaria sempre igual ao da equipe inteira, mesmo filtrando por
+  // Classificação. Roda sobre todos os painéis (não custa nada e evita
+  // depender de qual está visível no momento).
+  function recalcularTotalGatilho(){
+    supPanels.forEach(function(panel){
+      var linhaTotal = panel.querySelector('tr.linha-total');
+      if (!linhaTotal) return;
+      var somaConta = 0, somaCred = 0;
+      panel.querySelectorAll('tr[data-classificacao]').forEach(function(tr){
+        if (tr.hidden) return;
+        somaConta += parseFloat(tr.getAttribute('data-pontos-conta') || '0');
+        somaCred += parseFloat(tr.getAttribute('data-pontos-cred') || '0');
+      });
+      var contaEl = linhaTotal.querySelector('.conta-c');
+      var getEl = linhaTotal.querySelector('.get-c');
+      if (contaEl) contaEl.textContent = Math.round(somaConta).toLocaleString('pt-BR');
+      if (getEl) getEl.textContent = Math.round(somaCred).toLocaleString('pt-BR');
+    });
+  }
+
+  // Dentro de cada tabela (Completo tem 2 — Pontuação e Quantidade — que
+  // ordenam cada uma por conta própria), reordena as linhas VISÍVEIS por
+  // Conta Aberta (desc) e recalcula o rank/medalha sobre essa ordem — sem
+  // filtro é o 1º geral, filtrando é o 1º do recorte. Só faz sentido (e só
+  // roda) em tabelas cujas linhas tragam `data-aberta` (hoje, só o Zerados)
+  // — nas demais, o `querySelector` não acha nada e a tabela nem entra
+  // nesse laço.
+  function ordenarERankearConsultor(){
+    document.querySelectorAll('.tabela-consultor tbody').forEach(function(tbody){
+      if (!tbody.querySelector('tr[data-aberta]')) return;
+      var visiveis = Array.from(tbody.querySelectorAll('tr')).filter(function(tr){ return !tr.hidden; });
+      visiveis.sort(function(a, b){
+        return parseFloat(b.getAttribute('data-aberta') || '0') - parseFloat(a.getAttribute('data-aberta') || '0');
+      });
+      visiveis.forEach(function(tr){ tbody.appendChild(tr); });
+      var rankAtual = 0, valorAnterior = null;
+      visiveis.forEach(function(tr, i){
+        var aberta = parseFloat(tr.getAttribute('data-aberta') || '0');
+        if (aberta !== valorAnterior){ rankAtual = i + 1; valorAnterior = aberta; }
+        var span = tr.querySelector('.rank');
+        if (!span) return;
+        var medalha = MEDALHAS[rankAtual];
+        span.className = medalha ? 'rank rank-medalha' : 'rank';
+        span.textContent = medalha || (rankAtual + 'º');
+      });
+    });
+    // a ordem na tela é a da coluna escolhida (ou a padrão) — ver
+    // _ordenacao_tabelas.html; o rank acima continua por Conta Aberta.
+    if (window.AKOrdena) AKOrdena.reaplicarTodas();
+  }
+
+  function aplicarFiltroConsultor(){
+    var coord = selCoordCons ? selCoordCons.value : 'Todos';
+    var sup = selSupCons ? selSupCons.value : 'Todos';
+    linhasCons.forEach(function(tr){
+      var okCoord = (coord === 'Todos') || (tr.getAttribute('data-coord') === coord);
+      var okSup = (sup === 'Todos') || (tr.getAttribute('data-sup') === sup);
+      tr.hidden = !(okCoord && okSup);
+    });
+    ordenarERankearConsultor();
+  }
+
+  // Filtro de supervisor é o mesmo conceito nas 2 abas — trocar num lado
+  // reflete no outro. "Todos" (só existe na aba Consultor) não tem
+  // equivalente na aba Por Supervisor, então nesse caso o painel de
+  // supervisor fica como estava.
+  if (selSupPanel) {
+    selSupPanel.addEventListener('change', function(){
+      mostrarPainelSupervisor(selSupPanel.value);
+      if (selSupCons) { selSupCons.value = selSupPanel.value; aplicarFiltroConsultor(); }
+    });
+  }
+  if (selSupCons) {
+    selSupCons.addEventListener('change', function(){
+      if (selSupCons.value !== 'Todos' && selSupPanel) {
+        selSupPanel.value = selSupCons.value;
+        mostrarPainelSupervisor(selSupCons.value);
+      }
+      aplicarFiltroConsultor();
+    });
+  }
+  if (selCoordCons) selCoordCons.addEventListener('change', aplicarFiltroConsultor);
+  if (selClassificacaoPanel) selClassificacaoPanel.addEventListener('change', aplicarFiltroClassificacao);
+  ordenarERankearConsultor();
+}
+document.addEventListener('DOMContentLoaded', initShell);
+</script>
+
+</body>
+</html>

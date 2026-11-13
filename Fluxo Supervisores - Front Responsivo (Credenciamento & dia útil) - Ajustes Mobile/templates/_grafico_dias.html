@@ -1,0 +1,41 @@
+<script>
+/* ─── Gráfico de barras por dia no celular (2026-11-10) ────────────────
+   Em tela ≤768px o gráfico vira uma linha só com rolagem lateral (ver
+   _responsivo.html), mas abria no dia 01 e os dias mais recentes ficavam
+   fora da tela, sem nenhum sinal de que dava pra rolar. Aqui ele abre já
+   no fim (dia mais recente) e ganha o aviso "deslize" em cima.
+   Só mexe no gráfico visível; os escondidos (outra aba ou outro filtro)
+   são ajustados quando aparecem. Depois de rolado uma vez, respeita onde
+   a pessoa deixou. */
+(function(){
+  var ESTREITO = '(max-width:768px)';
+  function ajustar(){
+    if (!window.matchMedia || !window.matchMedia(ESTREITO).matches) return;
+    document.querySelectorAll('.chart').forEach(function(ch){
+      if (!ch.offsetParent) return;
+      var sobra = ch.scrollWidth - ch.clientWidth;
+      var dica = ch.previousElementSibling;
+      if (!(dica && dica.classList.contains('ak-chart-dica'))) dica = null;
+      if (sobra <= 2) { if (dica) dica.hidden = true; return; }
+      if (!dica) {
+        dica = document.createElement('p');
+        dica.className = 'ak-chart-dica';
+        dica.textContent = '‹ deslize para ver os dias anteriores';
+        ch.parentNode.insertBefore(dica, ch);
+      }
+      dica.hidden = false;
+      if (!ch.hasAttribute('data-ak-rolado')) {
+        ch.scrollLeft = sobra;
+        ch.setAttribute('data-ak-rolado', '');
+      }
+    });
+  }
+  function depois(){ setTimeout(ajustar, 0); }
+  document.addEventListener('DOMContentLoaded', depois);
+  window.addEventListener('load', depois);
+  window.addEventListener('resize', depois);
+  // troca de aba e filtros mostram outro gráfico
+  document.addEventListener('click', depois);
+  document.addEventListener('change', depois);
+})();
+</script>

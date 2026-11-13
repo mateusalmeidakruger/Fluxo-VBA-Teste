@@ -1,0 +1,147 @@
+<style>
+/* ─── Camada responsiva dos dashboards HTML (2026-10-21) ───────────────
+   Incluída SÓ nos templates que viram HTML aberto em tela
+   (dashboard_shell.html, interativo_shell.html, boletim_producao_template.html)
+   — os PDFs do nível Supervisor nunca carregam este arquivo, então o
+   layout deles fica idêntico ao de antes.
+   Os boletins nasceram pensados pra PDF de 1140–1280px; aqui só se
+   reorganiza o que já existe pra caber em tablet (≤1024px) e celular
+   (≤768px / ≤480px). Nenhuma classe nova é exigida do Python. */
+
+/* Legibilidade (todas as larguras, só no HTML): o cinza --muted original
+   (#94A3B8) dá 2,5:1 sobre o fundo claro — abaixo do mínimo de leitura
+   (4,5:1). #64748B dá ~4,8:1 e mantém a mesma família de cor. */
+:root{--muted:#64748B}
+
+/* Tabelas largas: em vez de cortar colunas (overflow:hidden do PDF),
+   rolam na horizontal dentro do próprio cartão. */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+img,svg{max-width:100%}
+
+/* ── Tablet ─────────────────────────────────────────────────────────── */
+@media (max-width:1024px){
+  .page{max-width:100%}
+  .section{padding:36px 28px}
+  .banner{padding:28px 28px 24px}
+  .footer{padding:28px 28px 36px}
+
+  /* cabeçalho: título em cima, totens de KPI embaixo, alinhados à esquerda */
+  .banner-grid{grid-template-columns:1fr;gap:24px;align-items:start}
+  .banner .totem-row{justify-content:flex-start;max-width:none}
+
+  .cards.three,.score-grid,.prod-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards.two{max-width:none}
+  .gat-wrap{grid-template-columns:1fr}
+  .fve-cards,.stat-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .regra-grid,.regra-grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .regua-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+  /* faixas de cards de status (Zerados/Pontos/Produção): quebram linha
+     em vez de empurrar a página pra fora da tela */
+  .status-cards{flex-wrap:wrap}
+  .s-card{flex:1 1 calc(33.333% - 8px);min-width:0}
+
+  .dash-wrap,.tabela-consultor-wrap{padding-left:20px;padding-right:20px}
+  .shell-nota{padding:0 20px}
+}
+
+/* ── Celular grande / tablet em pé ──────────────────────────────────── */
+@media (max-width:768px){
+  .section{padding:28px 16px}
+  .banner{padding:22px 16px 20px}
+  .footer{padding:24px 16px 32px}
+  .footer .row{flex-direction:column;align-items:flex-start;gap:10px}
+
+  /* barra de abas/filtros: deixa de ser fixa (ocupava ~1/4 da tela) e
+     os filtros viram uma coluna com selects na largura toda */
+  .shell-topbar{position:static;padding:10px 16px;gap:10px}
+  .shell-tabs{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .shell-tabs::-webkit-scrollbar{display:none}
+  .shell-tab{flex:0 0 auto;padding:10px 14px;font-size:14px}
+  .shell-filtros{width:100%;flex-direction:column;align-items:stretch;gap:8px;font-size:13px}
+  .shell-filtros label{justify-content:space-between;gap:10px;min-width:0;width:100%}
+  .shell-filtros select{flex:1 1 0;width:0;max-width:none;min-width:0;padding:9px 10px;font-size:14px}
+  .shell-limpar{align-self:flex-start;padding:8px 12px;font-size:13px}
+
+  /* cabeçalho */
+  .banner .top{flex-wrap:wrap;gap:6px 16px;margin-bottom:18px}
+  .banner h1{font-size:32px;line-height:1.02}
+  /* flex com base de 140px: 2 por linha num celular, e um totem que
+     sobra sozinho na linha ocupa a largura toda em vez de ficar órfão */
+  .banner .totem-row{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+  .banner .totem{flex:1 1 140px;width:auto;min-width:0;padding:14px 12px}
+  .banner .totem .v{font-size:30px}
+  .banner .totem .lbl{font-size:10px;letter-spacing:.08em}
+  .banner .totem .sub{font-size:11px}
+  .banner .totem.pontuacao{flex-basis:100%}
+  .banner .meta-row{gap:6px 14px}
+  /* notas de rodapé do cabeçalho: no PDF são caixa-alta espaçada; num
+     celular isso vira um bloco ilegível — volta pra texto normal */
+  .banner .footnote,.banner .footnote *{font-size:12.5px;letter-spacing:0;text-transform:none;line-height:1.5}
+
+  /* blocos de seção */
+  .sec-head{flex-wrap:wrap;gap:8px 16px;margin-bottom:20px}
+  .sec-title{font-size:20px}
+  .table-h{flex-wrap:wrap;gap:8px}
+  .cards.three,.cards.two,.score-grid,.prod-grid,.resumo-grid{grid-template-columns:1fr}
+  .card{min-height:0;padding:22px 20px}
+  .fve-hero{grid-template-columns:1fr;gap:16px;padding:20px 18px}
+  .fve-cards,.stat-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .saldo-card{grid-template-columns:1fr}
+  .regra-box{padding:20px 18px}
+  .regra-grid,.regra-grid.cols-4,.regua-grid{grid-template-columns:1fr}
+  .regua-metas{flex-wrap:wrap}
+  .s-card{flex:1 1 calc(50% - 8px)}
+
+  /* banner de selo (Gatilho/Zerados): medalha em cima, texto embaixo,
+     etiquetas de canto voltam pro fluxo normal (não sobrepõem o texto) */
+  .selo-block{flex-direction:column;align-items:flex-start;gap:18px;padding:22px 18px}
+  .selo-medalha-wrap{align-self:center}
+  .selo-kicker-row{flex-wrap:wrap;gap:4px 10px}
+  .selo-titulo{font-size:19px}
+  .selo-parabens{font-size:21px}
+  .selo-mes-titulo{font-size:17px}
+  .selo-sub{font-size:14px}
+  .selo-nome,.selo-marca{position:static;align-self:flex-start}
+  .selo-rays-svg{display:none}
+  .selo-regra-nota{padding:12px 14px}
+
+  /* gráfico de barras por dia: no PDF quebra em várias linhas e, numa
+     tela estreita, os rótulos dos dias ficavam sob a linha de baixo —
+     aqui vira uma linha só, com rolagem lateral */
+  .chart{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;padding-bottom:40px}
+  .chart > .bar-pair-col{flex-shrink:0}
+
+  /* tabelas: texto legível no dedo, rolagem lateral no cartão */
+  .tbl{font-size:13px}
+  .tbl thead th{font-size:10.5px;padding:10px 8px}
+  .tbl td.l,.tbl th.l{min-width:160px}
+  .tbl td.num{white-space:nowrap}
+
+  .dash-wrap,.tabela-consultor-wrap{padding:16px 12px 0}
+  .dash-wrap .banner{border-radius:10px}
+  .shell-nota{padding:0 16px}
+
+  /* Produção Parceiro Santander: barra de filtros em coluna */
+  .filtro-bar{flex-direction:column;align-items:stretch}
+  .filtro-contador{margin-left:0;align-self:flex-start}
+}
+
+/* ── Celular (≤480px) ───────────────────────────────────────────────── */
+@media (max-width:480px){
+  .banner h1{font-size:28px}
+  .banner .totem .v{font-size:26px}
+  .fve-cards,.stat-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .s-card{flex:1 1 calc(50% - 8px)}
+
+  /* tamanhos mínimos de leitura: os rótulos de 8–9px do PDF somem numa
+     tela de celular */
+  .s-card .s-lbl,.stat-card .lbl,.saldo-lbl,.tbl .nm-i .st,
+  .score-pillar .lbl,.prod-card .split .lbl,.prod-card.pair .pair-cell .pl,
+  .table-h .tt-tag{font-size:10.5px;letter-spacing:.06em}
+  .s-card .s-pct,.stat-card .pc,.saldo-detalhe,.saldo-sub,.sec-meta,
+  .regua-desc,.regra-item .txt,.chart-note,.tbl-note,.lg-chip,.legend{font-size:12px}
+  .nota-tabela,.portal-note{font-size:13px}
+}
+</style>

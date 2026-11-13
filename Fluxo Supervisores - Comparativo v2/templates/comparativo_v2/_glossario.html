@@ -1,0 +1,16 @@
+<section id="como-ler" class="v2-glossario">
+  <h2>Como ler este boletim</h2>
+  <dl>
+    {% for titulo, definicao in termos %}
+    <dt>{{ titulo }}</dt>
+    <dd>{{ definicao }}</dd>
+    {% endfor %}
+  </dl>
+  <div class="v2-exemplo">
+    <h3>Exemplo</h3>
+    <p>Em {{ ex.mes_atual }} há {{ ex.du_mes }} dias úteis; em {{ ex.mes_ant }}, {{ ex.du_ant }}.
+    Em {{ ex.n }} dias úteis de {{ ex.mes_atual }} foram {{ ex.atual }} contas abertas. Mantido esse ritmo,
+    a projeção do mês é {{ ex.proj }}. Ela é comparada com o fechamento de {{ ex.mes_ant }}:
+    {{ ex.cheio }}.</p>
+  </div>
+</section>

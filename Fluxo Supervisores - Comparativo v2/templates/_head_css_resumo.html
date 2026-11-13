@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comparativo {{ mes_nome }} · {{ titular_primeiro_nome }}</title>
+<style>
+{{ font_faces_css|safe }}
+:root{
+  --bg:#FAFAF8;--paper:#FFFFFF;--ink:#0A0F1E;--ink-2:#334155;--muted:#94A3B8;
+  --line:#E2E8F0;--line-soft:#F1F5F9;
+  --good:#15803D;--good-soft:#DCFCE7;--warn:#D97706;--warn-soft:#FEF3C7;--bad:#DC2626;--bad-soft:#FEE2E2;
+  --c-aberta:#166534;--c-banco:#155E75;--c-ak:#C2410C;--c-web:#6D28D9;--c-negada:#9F1239;
+  --c-cred:#DB2777;--c-cred-soft:#FCE7F3;
+  --c-aberta-soft:#DCFCE7;--c-banco-soft:#E0F2FE;--c-ak-soft:#FFEDD5;--c-web-soft:#EDE9FE;--c-negada-soft:#FFE4E6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',-apple-system,system-ui,sans-serif;font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
+.num{font-feature-settings:"tnum","ss01";font-variant-numeric:tabular-nums}
+.page{max-width:1140px;margin:0 auto;background:var(--paper);min-height:100vh}
+
+/* ─── Banner (simplificado — sem totem de pontos) ─── */
+.banner{position:relative;overflow:hidden;background:linear-gradient(135deg,#0B1027 0%,#241F52 100%);color:#fff;padding:30px 48px 26px}
+.banner-grid{position:relative;z-index:1}
+.banner .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.banner .tag{display:inline-flex;align-items:center;gap:8px;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;color:rgba(255,255,255,0.65)}
+.banner .tag::before{content:"";display:inline-block;width:6px;height:6px;background:#F59E0B;border-radius:50%;box-shadow:0 0 0 3px rgba(245,158,11,0.22)}
+.banner .date{font-size:10px;font-weight:600;color:rgba(255,255,255,0.55);letter-spacing:0.12em;text-transform:uppercase}
+.banner h1{font-size:36px;line-height:1;letter-spacing:-0.03em;font-weight:800;color:#fff}
+.banner h1 .light{font-weight:500;color:rgba(255,255,255,0.55)}
+.banner .meta-row{display:flex;gap:20px;margin-top:14px;flex-wrap:wrap;font-size:11px;color:rgba(255,255,255,0.72);font-weight:500}
+.banner .meta-row span{display:inline-flex;align-items:center;gap:7px}
+.banner .meta-row span::before{content:"";width:3px;height:3px;background:rgba(255,255,255,0.4);border-radius:50%}
+.banner .meta-row span:first-child::before{display:none}
+
+/* ─── Seções ─── */
+.section{padding:30px 48px;border-bottom:1px solid var(--line-soft)}
+.section:last-of-type{border-bottom:none}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.sec-title{font-size:17px;font-weight:700;letter-spacing:-0.01em;display:flex;align-items:center;gap:10px}
+.sec-title .swatch{width:6px;height:18px;border-radius:3px;background:var(--c-aberta)}
+.sec-meta{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:0.03em}
+
+/* ─── Hero (total + média) ─── */
+.fve-hero{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;padding:18px 22px;background:var(--bg);border-radius:14px;border:1px solid var(--line);margin-bottom:18px}
+.fve-hero .big{font-size:52px;line-height:0.9;font-weight:800;letter-spacing:-0.035em;color:var(--ink)}
+.fve-hero .desc{font-size:12px;color:var(--ink-2);line-height:1.55}
+.fve-hero .desc b{color:var(--ink);font-weight:700}
+.fve-hero .pill{display:inline-block;font-size:9px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;background:var(--good-soft);color:var(--good);padding:3px 8px;border-radius:999px;margin-bottom:7px}
+
+/* ─── Legenda ─── */
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:18px;font-size:10px;font-weight:500}
+.lg-item{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2)}
+.lg-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+
+/* ─── Cards por status + credenciamento (valor + %, fundo em cor) ─── */
+.stat-cards{display:grid;grid-template-columns:repeat(5, 1fr);gap:10px;margin-bottom:26px}
+.stat-card{padding:14px 14px;border-radius:12px;background:var(--line-soft)}
+.stat-card.aberta{background:var(--c-aberta-soft)}
+.stat-card.aberta .v{color:var(--c-aberta)}
+.stat-card.banco{background:var(--c-banco-soft)}
+.stat-card.banco .v{color:var(--c-banco)}
+.stat-card.ak{background:var(--c-ak-soft)}
+.stat-card.ak .v{color:var(--c-ak)}
+.stat-card.web{background:var(--c-web-soft)}
+.stat-card.web .v{color:var(--c-web)}
+.stat-card.negada{background:var(--c-negada-soft)}
+.stat-card.negada .v{color:var(--c-negada)}
+.stat-card .v{font-size:24px;line-height:0.95;font-weight:800;letter-spacing:-0.03em;color:var(--ink)}
+.stat-card .lbl{font-size:9px;letter-spacing:0.04em;font-weight:700;color:var(--ink-2);margin-top:5px}
+.stat-card .pc{font-size:10px;font-weight:700;color:var(--ink-2);opacity:0.75;margin-top:2px}
+
+/* ─── Gráfico pareado (indicações + credenciamento por dia) ───
+   Colunas de largura FIXA (não-elástica) — o boletim é um PDF de página
+   estática (sem rolagem possível), então em vez de espremer cada coluna
+   conforme o mês acumula dias (ficando ilegível perto do fim do mês), o
+   gráfico quebra em mais de uma linha (flex-wrap) e a página cresce em
+   altura, que é elástica, em vez de largura, que não é. */
+.chart{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:28px 10px;padding:26px 16px 34px;border-bottom:1px solid var(--line)}
+.bar-pair-col{flex:0 0 38px;width:38px;height:132px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.bar-pair{display:flex;align-items:flex-end;justify-content:center;gap:5px;height:100%}
+.bar-col{flex:0 0 40%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative}
+.bar-stack{width:100%;border-radius:4px;overflow:hidden;display:flex;flex-direction:column-reverse;box-shadow:0 1px 2px rgba(0,0,0,0.04);flex-shrink:0}
+.bar-seg{width:100%;position:relative}
+.bar-seg .seg-n{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:7px;font-weight:700;color:rgba(255,255,255,0.9)}
+.bar-cred{width:100%;border-radius:4px;background:var(--c-cred);flex-shrink:0}
+.bar-pair-col .day{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--muted);font-weight:600}
+/* o total fica em fluxo normal, empurrado pra cima da própria barra (não
+   preso a uma linha fixa) — por isso a ordem no HTML é número, depois
+   barra, dentro do mesmo flex column com justify-content:flex-end */
+.bar-col .top-n{font-size:8.5px;font-weight:700;color:var(--ink);margin-bottom:3px;white-space:nowrap}
+.chart-note{font-size:10px;color:var(--muted);margin-top:10px;line-height:1.5}
+.chart-note b{color:var(--ink-2);font-weight:700}
+
+/* ─── Aviso de fonte (Portal AK x FVE) ─ */
+.portal-note{font-size:11px;line-height:1.6;color:var(--ink-2);background:var(--warn-soft);border:1px solid #FDE68A;border-radius:12px;padding:14px 18px;margin-bottom:22px}
+.portal-note b{color:var(--ink);font-weight:700}
+
+/* ─── Tabela de indicações por pessoa (atual x mês passado) ─ */
+.table-block{margin-top:14px}
+.table-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.table-h .tt{font-size:12px;font-weight:700;letter-spacing:-0.005em;color:var(--ink)}
+.table-h .tt-cnt{font-size:10px;color:var(--muted);font-weight:500}
+.tbl-note{font-size:10px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+.tbl-wrap{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.tbl thead th{text-align:center;padding:11px 8px;font-size:8.5px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl thead th.l{text-align:left;padding-left:16px}
+.tbl tbody td{padding:11px 8px;text-align:center;border-bottom:1px solid var(--line-soft);vertical-align:middle;white-space:nowrap}
+.tbl tbody tr:last-of-type td{border-bottom:none}
+.tbl td.l{text-align:left;padding-left:16px}
+.tbl .nm{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.tbl .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;flex-shrink:0;background:#E0E7FF;color:#4338CA}
+.tbl .av.ferias{background:var(--good-soft);color:var(--good)}
+.tbl .av.afastamento{background:var(--warn-soft);color:var(--warn)}
+.tbl .av.gestante{background:#FCE7F3;color:#9F1239}
+.tbl .av.desligado{background:var(--bad-soft);color:var(--bad)}
+.tbl .nm-i{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tbl .nm-i .n{font-weight:600;font-size:11.5px;color:var(--ink);white-space:nowrap}
+.tbl .nm-i .st{font-size:8px;letter-spacing:0.12em;text-transform:uppercase;font-weight:700;color:var(--muted);white-space:nowrap}
+.tbl .nm-i .st.ferias{color:var(--good)}
+.tbl .nm-i .st.afastamento{color:var(--warn)}
+.tbl .nm-i .st.gestante{color:#9F1239}
+.tbl .nm-i .st.desligado{color:var(--bad)}
+.tbl .mid{font-size:13px;font-weight:700;color:var(--ink)}
+.tbl .mid.dim{color:var(--muted);font-weight:500}
+.tbl .var{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700}
+.tbl .var svg{flex-shrink:0}
+.tbl .var.up{color:var(--good)}
+.tbl .var.down{color:var(--bad)}
+.tbl .var.flat{color:var(--muted)}
+
+/* ─── Tabela combinada (indicações + contas abertas + credenciamento) —
+   três grupos de coluna com fonte de dado diferente, separados por uma
+   borda vertical ─ */
+.tbl-combo thead tr:first-child th.grp{background:var(--line-soft);font-size:8.5px;letter-spacing:0.1em}
+.tbl-combo thead tr:first-child th.grp.portal{background:var(--warn-soft)}
+.tbl-combo thead tr:first-child th.grp.cred{background:var(--c-cred-soft)}
+.tbl-combo thead tr:first-child th.l{background:var(--bg)}
+.tbl-combo .grp-start{border-left:1px solid var(--line)}
+.tbl-combo .proj-cell{background:#fbf7ee;white-space:nowrap}
+.tbl-combo .proj-cell .proj-n{display:block;font-size:10px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.tbl-combo th.projh{background:#f6eedb}
+.tbl-note.proj-note{background:#fbf7ee;border-left:3px solid #d99404;padding:6px 10px}
+.tbl tbody tr.tr-total td{background:var(--bg);border-top:2px solid var(--line)}
+.tbl tbody tr.tr-total .mid{font-weight:800}
+.tbl tbody tr.tr-total .total-lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink)}
+
+/* ─── Card de saldo (falta / superou) acima da tabela ─── */
+.saldo-section{margin-top:30px;margin-bottom:4px}
+.saldo-header{margin-bottom:14px}
+.saldo-titulo{font-size:14px;font-weight:700;letter-spacing:-0.01em;color:var(--ink)}
+.saldo-sub{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.4}
+.saldo-card{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.saldo-item{padding:16px 18px;border-radius:12px;background:var(--line-soft);display:flex;flex-direction:column;gap:4px;border:1px solid var(--line)}
+.saldo-item.saldo-neg{background:var(--bad-soft);border-color:rgba(220,38,38,0.15)}
+.saldo-item.saldo-pos{background:var(--good-soft);border-color:rgba(21,128,61,0.15)}
+.saldo-item.saldo-zero{background:var(--line-soft);border-color:var(--line)}
+.saldo-lbl{font-size:9px;letter-spacing:0.1em;font-weight:700;text-transform:uppercase;color:var(--ink-2)}
+.saldo-num{display:flex;align-items:center;gap:6px}
+.saldo-ico{flex-shrink:0;line-height:0}
+.saldo-item.saldo-neg .saldo-ico{color:var(--bad)}
+.saldo-item.saldo-pos .saldo-ico{color:var(--good)}
+.saldo-item.saldo-zero .saldo-ico{color:var(--muted)}
+.saldo-val{font-size:18px;font-weight:800;letter-spacing:-0.02em}
+.saldo-item.saldo-neg .saldo-val{color:var(--bad)}
+.saldo-item.saldo-pos .saldo-val{color:var(--good)}
+.saldo-item.saldo-zero .saldo-val{color:var(--muted)}
+.saldo-detalhe{font-size:10px;font-weight:500;color:var(--ink-2);margin-top:2px}
+.saldo-seta{color:var(--muted);margin:0 2px}
+
+/* ─── Tags falta/superou dentro da célula de variação ─── */
+.diff-tag{display:block;font-size:8.5px;font-weight:700;margin-top:3px;letter-spacing:0.01em}
+.diff-falta{color:var(--bad)}
+.diff-super{color:var(--good)}
+.diff-igual{color:var(--muted)}
+
+.footer{padding:24px 48px 32px;background:var(--bg);border-top:1px solid var(--line);font-size:10px;color:var(--muted);line-height:1.5}
+.footer .row{display:flex;justify-content:space-between;align-items:center}
+.footer .ak{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-0.02em}
+.footer .ak em{font-style:normal;color:var(--c-cred)}
+
+@media print {
+  @page { margin: 16px 0; }
+  .page { padding: 0; }
+  .banner { break-inside: avoid; page-break-inside: avoid; }
+  .section { break-inside: avoid; page-break-inside: avoid; }
+  .stat-cards { break-inside: avoid; page-break-inside: avoid; }
+  .saldo-section { break-inside: avoid; page-break-inside: avoid; }
+  .footer { break-inside: avoid; page-break-inside: avoid; }
+  .sec-head { break-after: avoid; page-break-after: avoid; }
+
+  /* a tabela de indicações cresce com o tamanho do time (coordenador/
+     empresa podem passar de uma página) — quando a seção inteira não
+     couber mais numa única página, essas regras garantem que a quebra
+     nunca corte uma linha (tr) no meio, e o cabeçalho repete na página
+     seguinte em que a tabela continuar. */
+  .tbl thead { display: table-header-group; }
+  .tbl tbody tr { break-inside: avoid; page-break-inside: avoid; }
+  .table-h { break-after: avoid; page-break-after: avoid; }
+}
+</style>
+</head>
