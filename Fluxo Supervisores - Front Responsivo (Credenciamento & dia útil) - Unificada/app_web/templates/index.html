@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boletim AK</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">AK</span>
+      <div>
+        <h1>Boletim AK</h1>
+        <p id="status-periodo" class="muted">Carregando dados...</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="coluna-config">
+
+      <section class="painel">
+        <div class="campo">
+          <span class="rotulo">Modelo</span>
+          <div id="grade-modelos" class="chips"></div>
+        </div>
+
+        <div class="campo">
+          <span class="rotulo">Nível</span>
+          <div id="grade-niveis" class="segmentado"></div>
+        </div>
+
+        <div class="campo" id="campo-filtro">
+          <span class="rotulo">Coordenação</span>
+          <select id="select-filtro"></select>
+        </div>
+
+        <button id="btn-gerar" class="btn btn-primario btn-grande" disabled>Gerar Boletins</button>
+        <button id="btn-snapshot" class="btn btn-fantasma" hidden>Salvar snapshot de produção</button>
+      </section>
+
+      <section class="painel animar-entrada" id="painel-acoes" hidden>
+        <p id="lote-resumo" class="muted"></p>
+        <div class="acoes-secundarias">
+          <button id="btn-enviar" class="btn btn-primario">Enviar e-mails</button>
+          <button id="btn-excluir" class="btn btn-perigo-fantasma">Excluir</button>
+        </div>
+      </section>
+
+      <section class="painel animar-entrada" id="painel-resumo" hidden>
+        <h3>Resumo do disparo</h3>
+        <div id="resumo-conteudo"></div>
+      </section>
+
+    </aside>
+
+    <section class="coluna-log">
+      <div class="log-cabecalho">
+        <span>Acompanhamento</span>
+        <span id="indicador-live" class="live-dot" hidden><i></i>processando</span>
+      </div>
+
+      <div class="progresso-hero" id="progresso-hero">
+        <div class="progresso-hero-anel">
+          <svg viewBox="0 0 100 100" class="anel-svg">
+            <circle class="anel-fundo" cx="50" cy="50" r="45"></circle>
+            <circle class="anel-frente" id="anel-frente" cx="50" cy="50" r="45"></circle>
+          </svg>
+          <div class="progresso-hero-pct" id="progresso-hero-pct">0%</div>
+        </div>
+        <p class="progresso-hero-label" id="progresso-label">Carregando dados...</p>
+        <p class="muted" id="status-texto"></p>
+      </div>
+
+      <div class="resultados" id="resultados" hidden>
+        <div class="stat-linha stat-linha-grande">
+          <div class="stat stat-ok"><div class="v" id="tally-ok">0</div><div class="l">Concluídos</div></div>
+          <div class="stat stat-aviso"><div class="v" id="tally-aviso">0</div><div class="l">Avisos</div></div>
+          <div class="stat stat-erro"><div class="v" id="tally-erro">0</div><div class="l">Erros</div></div>
+        </div>
+
+        <div id="info-relevante"></div>
+
+        <details class="detalhamento">
+          <summary>Ver detalhamento</summary>
+          <div id="log" class="log"></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-fundo" class="modal-fundo" hidden>
+    <div id="modal-caixa" class="modal-caixa"></div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

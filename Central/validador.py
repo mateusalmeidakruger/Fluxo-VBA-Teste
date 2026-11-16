@@ -104,15 +104,15 @@ def mes_anterior(ano, mes, n=1):
 
 
 def ultimo_retrato(ate):
-    """Retrato aprovado mais recente até o dia informado, inclusive.
+    """Retrato aprovado mais recente de um dia ANTERIOR ao informado (o próprio dia fica de fora).
 
-    Incluir o próprio dia pega a troca de um arquivo bom por um ruim na mesma manhã.
+    Incluir o próprio dia fazia a 2ª execução comparar hoje com hoje e H01-H06 nunca acusavam nada.
     Só retratos aprovados são gravados, então um laudo reprovado nunca vira referência.
     """
     if not PASTA_HISTORICO.exists():
         return None
     for arq in sorted(PASTA_HISTORICO.glob('*.json'), reverse=True):
-        if arq.stem <= ate.isoformat():
+        if arq.stem < ate.isoformat():
             dados = json.loads(arq.read_text(encoding='utf-8'))
             if dados.get('status') != 'REPROVADO':
                 return dados
