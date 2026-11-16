@@ -32,6 +32,16 @@ html,body{background:var(--bg);color:var(--ink);font-family:'Inter',-apple-syste
 
 /* ─── Barra de filtro ─── */
 .filtro-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 56px;background:var(--bg);border-bottom:1px solid var(--line)}
+/* Executivos ativos (cadastro) por supervisor/coordenador — 2026-11-16 */
+.ativos-strip{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;padding:14px 56px;background:var(--paper);border-bottom:1px solid var(--line)}
+.ativos-strip .ativos-tot{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.ativos-strip .ativos-tot .lbl{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.ativos-strip .ativos-tot b{font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.ativos-strip .ativos-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.ativos-strip .chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12px;color:var(--ink-2);max-width:100%}
+.ativos-strip .chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ativos-strip .chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ativos-strip .ativos-nota{flex-basis:100%;font-size:11px;color:var(--muted)}
 .filtro-bar label{display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
 .filtro-bar select,.filtro-bar input[type="text"],.filtro-bar input[type="date"]{font:600 13px 'Inter',sans-serif;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-width:140px;max-width:280px}
 .filtro-bar select{cursor:pointer}
@@ -159,6 +169,7 @@ html,body{background:var(--bg);color:var(--ink);font-family:'Inter',-apple-syste
   .banner .tag,.banner .date{font-size:10px}
 
   .filtro-bar{flex-direction:column;align-items:stretch;padding:14px 20px;gap:10px}
+  .ativos-strip{padding:12px 20px}
   .filtro-bar label{width:100%}
   .filtro-bar select,.filtro-bar input[type="text"],.filtro-bar input[type="date"]{width:100%;max-width:100%;min-width:0}
   .filtro-limpar{align-self:stretch;text-align:center}

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zerados {{ mes_ref_nome }} · {{ titular_primeiro_nome }}</title>
+<style>
+{{ font_faces_css|safe }}
+:root{
+  --bg:#FAFAF8;--paper:#FFFFFF;--ink:#0A0F1E;--ink-2:#334155;--muted:#94A3B8;
+  --line:#E2E8F0;--line-soft:#F1F5F9;
+  --conta:#2563EB;--conta-strong:#1E40AF;--conta-deep:#1E3A8A;--conta-soft:#DBEAFE;--conta-mid:#BFDBFE;--conta-tint:#EFF6FF;
+  --get:#DB2777;--get-strong:#9F1239;--get-deep:#831843;--get-soft:#FCE7F3;--get-mid:#FBCFE8;--get-tint:#FDF2F8;
+  --good:#15803D;--good-soft:#DCFCE7;--warn:#D97706;--warn-soft:#FEF3C7;--bad:#DC2626;--bad-soft:#FEE2E2;
+  --gold:#F59E0B;--gold-soft:#FEF3C7;--gold-tint:#FFFBEB;--gold-deep:#92400E;
+  --c-aberta:#166534;--c-banco:#155E75;--c-ak:#C2410C;--c-web:#6D28D9;--c-negada:#9F1239;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',-apple-system,system-ui,sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
+.num{font-feature-settings:"tnum","ss01";font-variant-numeric:tabular-nums}
+.page{max-width:1140px;margin:0 auto;background:var(--paper);min-height:100vh}
+
+/* ─── Banner ─── */
+.banner{position:relative;overflow:hidden;background:linear-gradient(135deg,#0B1027 0%,#1E1B4B 60%,#2D1B4B 100%);color:#fff;padding:34px 48px 28px}
+.banner-grid{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;gap:36px;align-items:flex-end}
+.banner .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;grid-column:1/-1}
+.banner .tag{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;font-weight:600;color:rgba(255,255,255,0.65)}
+.banner .tag::before{content:"";display:inline-block;width:7px;height:7px;background:#F59E0B;border-radius:50%;box-shadow:0 0 0 4px rgba(245,158,11,0.22),0 0 12px rgba(245,158,11,0.6)}
+.banner .date{font-size:11px;font-weight:600;color:rgba(255,255,255,0.55);letter-spacing:0.14em;text-transform:uppercase}
+.banner h1{font-size:44px;line-height:0.98;letter-spacing:-0.04em;font-weight:800;color:#fff}
+.banner h1 .light{font-weight:500;color:rgba(255,255,255,0.55)}
+.banner .epigraph{font-size:13px;color:rgba(255,255,255,0.78);font-weight:500;margin-top:12px;letter-spacing:-0.005em;line-height:1.45;max-width:600px}
+.banner .epigraph b{color:#fff;font-weight:700}
+.banner .meta-row{display:flex;gap:20px;margin-top:12px;flex-wrap:wrap;font-size:11px;color:rgba(255,255,255,0.7);font-weight:500}
+.banner .meta-row span{display:inline-flex;align-items:center;gap:8px}
+.banner .meta-row span::before{content:"";width:3px;height:3px;background:rgba(255,255,255,0.4);border-radius:50%}
+.banner .meta-row span:first-child::before{display:none}
+.banner .totem-row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;max-width:500px}
+.banner .totem{flex:0 0 auto;width:115px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);padding:14px 12px;border-radius:14px;text-align:center}
+.banner .totem .lbl{font-size:8px;letter-spacing:0.16em;text-transform:uppercase;color:rgba(255,255,255,0.55);font-weight:600;margin-bottom:5px}
+.banner .totem .v{font-size:34px;line-height:0.9;font-weight:800;letter-spacing:-0.04em;color:#fff}
+.banner .totem .sub{font-size:9px;color:rgba(255,255,255,0.6);margin-top:5px;font-weight:500}
+.banner .totem.indicaram{background:rgba(46,194,126,0.12);border-color:rgba(46,194,126,0.25)}
+.banner .totem.indicaram .v{color:#86EFAC}
+.banner .totem.indicaram .sub{color:rgba(134,239,172,0.7)}
+.banner .totem.zerados{background:rgba(224,92,92,0.12);border-color:rgba(224,92,92,0.25)}
+.banner .totem.zerados .v{color:#FCA5A5}
+.banner .totem.zerados .sub{color:rgba(252,165,165,0.7)}
+.banner .totem.zerados-ab{background:rgba(217,119,6,0.12);border-color:rgba(217,119,6,0.25)}
+.banner .totem.zerados-ab .v{color:#FCD34D}
+.banner .totem.zerados-ab .sub{color:rgba(252,211,77,0.7)}
+.banner .totem .sub .pct-destaque{font-size:11px;font-weight:700}
+.banner .footnote{position:relative;z-index:1;margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.5);font-weight:600}
+.banner .footnote .dot{width:5px;height:5px;background:rgba(255,255,255,0.4);border-radius:50%;flex-shrink:0}
+.banner .footnote b{color:rgba(255,255,255,0.85);font-weight:700}
+.banner .footnote+.footnote{border-top:none;margin-top:2px;padding-top:0}
+
+/* ─── Selo Conta Aberta ───
+   Nada de gradiente CSS grande (radial/linear no fundo do card) nem
+   filter:drop-shadow/feGaussianBlur aqui — o Chromium rasteriza esses
+   efeitos num bitmap pesado ao exportar pra PDF (testado: só o gradiente
+   de fundo do card já respondia por ~400KB extra num PDF de 1 página), o
+   que deixava a rolagem lenta em qualquer leitor de PDF assim que chegava
+   no banner. Cor sólida + formas vetoriais simples resolve. */
+.selo-block{position:relative;z-index:1;overflow:hidden;margin-top:20px;padding:30px 36px;border-radius:24px;display:flex;align-items:center;gap:32px}
+.selo-medalha-wrap{position:relative;z-index:2;flex-shrink:0}
+.selo-medalha{display:block;position:relative;z-index:1}
+.selo-txt{position:relative;z-index:2;min-width:0}
+.selo-kicker-row{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.selo-kicker{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase}
+.selo-kicker::before{content:"";width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.selo-titulo{display:block;font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#fff;line-height:1.2}
+.selo-mes-titulo{display:inline-block;font-size:19px;font-weight:900;letter-spacing:-0.01em;text-transform:uppercase;color:#FDE68A;line-height:1}
+.selo-nome{position:absolute;top:18px;right:20px;z-index:2;padding:5px 14px;border-radius:8px;font-size:14px;font-weight:800;letter-spacing:0.01em;color:#1E293B;background:#FDE68A;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.selo-parabens{display:block;font-size:26px;font-weight:900;letter-spacing:-0.02em;color:#fff;line-height:1.15}
+.selo-parabens b{color:#FDE68A}
+.selo-sub{display:block;font-size:13.5px;font-weight:500;color:rgba(255,255,255,0.75);margin-top:10px;line-height:1.55;max-width:640px}
+.selo-sub b{color:#fff;font-weight:700}
+.selo-chip{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:6px 14px;border-radius:999px;font-size:11.5px;font-weight:700}
+.selo-marca{position:absolute;right:20px;bottom:14px;z-index:2;display:inline-flex;align-items:center;padding:9px 18px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+
+/* ─── Regra de elegibilidade do selo — precisa saltar aos olhos, por isso
+   foge do estilo cinza-discreto dos demais .footnote (decisão do usuário,
+   2026-09-09): quem lê precisa entender de cara por que o total mudou. */
+.selo-regra-nota{position:relative;z-index:1;margin-top:14px;padding:12px 18px;border-radius:12px;background:rgba(253,224,71,0.14);border:1px solid rgba(253,224,71,0.4);display:flex;align-items:flex-start;gap:10px;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,0.92)}
+.selo-regra-icone{flex-shrink:0;font-size:15px;line-height:1.5}
+.selo-regra-nota b{color:#FDE68A;font-weight:800}
+.selo-marca svg{display:block;height:20px;width:auto}
+
+/* raios + confete só na conquista — raios em SVG vetorial (polígonos +
+   gradiente radial), não CSS repeating-conic-gradient/mask: aquilo força o
+   Chromium a rasterizar a área inteira num bitmap pesado na exportação pra
+   PDF, o que deixava a rolagem no banner muito lenta em leitores de PDF. */
+/* centralizado no selo-medalha-wrap (não no card inteiro) — assim o raio
+   fica sempre atrás do centro exato da medalha, não importa onde o flex
+   layout do card posicionar o wrapper. */
+.selo-rays-svg{position:absolute;left:50%;top:50%;width:320px;height:320px;transform:translate(-50%,-50%);opacity:0.8;pointer-events:none;z-index:0}
+.confete{position:absolute;border-radius:2px;z-index:1}
+
+.selo-conquistado{
+  background:rgba(120,72,15,0.32);
+  border:1px solid rgba(251,191,36,0.42);
+}
+.selo-conquistado .selo-kicker{color:#FDE68A}
+.selo-conquistado .selo-kicker::before{background:#FCD34D;box-shadow:0 0 0 4px rgba(252,211,77,0.25),0 0 14px rgba(252,211,77,0.75)}
+.selo-conquistado .selo-chip{background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.4);color:#FDE68A}
+
+.selo-andamento{
+  background:rgba(35,55,120,0.28);
+  border:1px solid rgba(96,165,250,0.32);
+}
+.selo-andamento .selo-kicker{color:#93C5FD}
+.selo-andamento .selo-kicker::before{background:#60A5FA;box-shadow:0 0 0 4px rgba(96,165,250,0.22),0 0 12px rgba(96,165,250,0.65)}
+.selo-andamento .selo-chip{background:rgba(96,165,250,0.16);border:1px solid rgba(96,165,250,0.4);color:#BFDBFE}
+
+.selo-encerrado{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)}
+.selo-encerrado .selo-medalha{opacity:0.82}
+.selo-encerrado .selo-titulo{font-size:19px;color:rgba(255,255,255,0.9)}
+.selo-encerrado .selo-kicker{color:rgba(255,255,255,0.5)}
+.selo-encerrado .selo-kicker::before{background:rgba(255,255,255,0.4)}
+.selo-encerrado .selo-chip{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:rgba(255,255,255,0.6)}
+
+/* ─── Seções ─── */
+.section{padding:48px 56px;border-bottom:1px solid var(--line-soft)}
+.section:last-of-type{border-bottom:none}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.sec-title{font-size:24px;font-weight:700;letter-spacing:-0.02em;display:flex;align-items:center;gap:14px}
+.sec-title .swatch{width:8px;height:26px;border-radius:3px;background:var(--c-aberta)}
+
+.sec-meta{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0.04em}
+
+.nota-tabela{font-size:11px;color:var(--ink-2);line-height:1.55;padding:12px 16px;background:var(--bg);border:1px solid var(--line-soft);border-radius:10px;margin-bottom:20px}
+.nota-tabela b{color:var(--ink);font-weight:700}
+
+/* ─── Tabela ─── */
+.table-block{margin-bottom:32px}
+.table-block:last-child{margin-bottom:0}
+.table-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.table-h .tt{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:700;letter-spacing:-0.01em}
+.table-h .tt-tag{font-size:9px;letter-spacing:0.16em;text-transform:uppercase;font-weight:700;padding:4px 9px;border-radius:4px;background:var(--line);color:var(--ink-2)}
+.table-h .tt-cnt{font-size:11px;color:var(--muted);font-weight:500}
+.tbl-wrap{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl thead th{text-align:center;padding:8px 6px;font-size:9px;letter-spacing:0.04em;text-transform:uppercase;font-weight:700;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line);white-space:normal;line-height:1.35;vertical-align:bottom}
+.tbl thead th.l{text-align:left;padding-left:14px;white-space:nowrap}
+.tbl td.l,.tbl th.l{min-width:200px}
+.tbl td.l .nm-i{min-width:130px}
+.tbl tbody td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.tbl tbody tr:last-of-type td{border-bottom:none}
+.tbl td.l{text-align:left;padding-left:14px}
+.tbl .nm{display:flex;align-items:center;gap:10px}
+.tbl .rank{width:20px;text-align:center;font-size:11px;font-weight:800;color:var(--muted);flex-shrink:0}
+.tbl .rank.rank-medalha{font-size:16px;line-height:1}
+.tbl .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;background:#E0E7FF;color:#4338CA}
+.tbl .av.ferias{background:var(--good-soft);color:var(--good)}
+.tbl .av.experiencia{background:var(--line);color:var(--muted)}
+.tbl .av.afastamento{background:var(--warn-soft);color:var(--warn)}
+.tbl .av.gestante{background:#FCE7F3;color:#9F1239}
+.tbl .av.desligado{background:var(--bad-soft);color:var(--bad)}
+.tbl .nm-i{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tbl .nm-i .n{font-weight:600;font-size:12px;color:var(--ink)}
+.tbl .nm-i .st{font-size:9px;letter-spacing:0.14em;text-transform:uppercase;font-weight:700;color:var(--muted);white-space:nowrap}
+.tbl .nm-i .tc{font-weight:500;letter-spacing:0.04em;text-transform:none;color:var(--muted)}
+.tbl .nm-i .sup-nm{color:var(--ink-2,#475569);font-weight:600}
+.tbl .nm-i .st.ativos{color:var(--good)}
+.tbl .nm-i .st.ferias{color:var(--good)}
+.tbl .nm-i .st.experiencia{color:var(--muted)}
+.tbl .nm-i .st.afastamento{color:var(--warn)}
+.tbl .nm-i .st.desligado{color:var(--bad)}
+.tbl .big{font-size:15px;font-weight:800;letter-spacing:-0.01em;color:var(--ink)}
+.tbl .mid{font-size:13px;font-weight:700;color:var(--ink-2)}
+.tbl .dim{color:var(--muted);font-weight:400}
+
+/* cores das colunas FVE */
+.fve-aberta{font-weight:700;font-size:12px;color:var(--c-aberta)}
+.fve-banco{font-weight:700;font-size:12px;color:var(--c-banco)}
+.fve-ak{font-weight:700;font-size:12px;color:var(--c-ak)}
+.fve-web{font-weight:700;font-size:12px;color:var(--c-web)}
+.fve-negada{font-weight:700;font-size:12px;color:var(--c-negada)}
+
+/* barras de progresso FVE */
+.fve-cell{display:flex;align-items:center;gap:4px;min-width:70px}
+.fve-cell .fve-aberta,.fve-cell .fve-banco,.fve-cell .fve-ak,.fve-cell .fve-web,.fve-cell .fve-negada{min-width:18px;text-align:right;flex-shrink:0}
+.fve-bar{flex:1;height:4px;background:var(--line);border-radius:2px;overflow:hidden;min-width:20px}
+.fve-fill{height:100%;border-radius:2px}
+.fill-aberta{background:var(--c-aberta)}
+.fill-banco{background:var(--c-banco)}
+.fill-ak{background:var(--c-ak)}
+.fill-web{background:var(--c-web)}
+.fill-negada{background:var(--c-negada)}
+.fve-pct{font-size:9px;font-weight:500;color:var(--muted);min-width:24px;text-align:left;flex-shrink:0}
+
+/* cards de totais por status */
+.status-cards{display:flex;gap:8px;margin-bottom:20px}
+.s-card{flex:1;padding:10px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:center}
+.s-card .s-lbl{font-size:8px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;color:var(--muted);margin-bottom:3px}
+.s-card .s-val{font-size:18px;font-weight:800;letter-spacing:-0.02em}
+.s-card .s-pct{font-size:9px;font-weight:500;color:var(--muted);margin-top:1px}
+
+/* legenda dos status */
+.status-legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:20px;font-size:10px;color:var(--ink-2);line-height:1.5}
+.sl-item{display:inline-flex;align-items:baseline;gap:5px}
+.sl-item b{font-weight:700}
+.sl-dot{display:inline-block;width:7px;height:7px;border-radius:2px;flex-shrink:0;position:relative;top:0px}
+.dot-aberta{background:var(--c-aberta)}
+.dot-banco{background:var(--c-banco)}
+.dot-ak{background:var(--c-ak)}
+.dot-web{background:var(--c-web)}
+.dot-negada{background:var(--c-negada)}
+.s-card.card-total{border-color:var(--line)} .s-card.card-total .s-val{color:var(--ink)}
+.s-card.card-aberta{border-color:rgba(22,101,52,0.25);background:rgba(22,101,52,0.03)} .s-card.card-aberta .s-val{color:var(--c-aberta)}
+.s-card.card-banco{border-color:rgba(21,94,117,0.25);background:rgba(21,94,117,0.03)} .s-card.card-banco .s-val{color:var(--c-banco)}
+.s-card.card-ak{border-color:rgba(194,65,12,0.25);background:rgba(194,65,12,0.03)} .s-card.card-ak .s-val{color:var(--c-ak)}
+.s-card.card-web{border-color:rgba(109,40,217,0.25);background:rgba(109,40,217,0.03)} .s-card.card-web .s-val{color:var(--c-web)}
+.s-card.card-negada{border-color:rgba(159,18,57,0.25);background:rgba(159,18,57,0.03)} .s-card.card-negada .s-val{color:var(--c-negada)}
+
+/* zerado destaque */
+.zero-ind{color:var(--bad)!important;font-weight:800!important}
+.ok-c{color:var(--good);font-weight:700}
+.pct-alto{color:var(--bad)!important;font-weight:800!important}
+.pct-medio{color:var(--warn)!important;font-weight:700!important}
+
+.zerado-row td{background:#FEE2E2}
+
+/* linha de total */
+.tbl tr.linha-total td{padding:12px 8px;text-align:center;background:#F1F5F9;border-top:2px solid var(--ink);border-bottom:none;white-space:nowrap;font-size:12px;font-weight:800;color:var(--ink)}
+.tbl tr.linha-total td.l{text-align:left;padding-left:14px;letter-spacing:0.14em;text-transform:uppercase;font-size:10px;color:var(--ink)}
+
+/* ─── Footer ─── */
+.footer{padding:36px 56px 48px;background:var(--bg);border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.6}
+.footer .row{display:flex;justify-content:space-between;align-items:center}
+.footer .ak{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:-0.02em}
+.footer .ak em{font-style:normal;color:var(--conta)}
+
+/* ─── Impressão / PDF ─── */
+@media print {
+  @page { margin: 24px 0; }
+  .page { padding: 0; }
+  .banner { break-inside: avoid; page-break-inside: avoid; }
+  .footer { break-inside: avoid; page-break-inside: avoid; }
+  .section { break-before: auto; page-break-before: auto; }
+  .section + .section { margin-top: 12px; }
+  .tbl thead { display: table-header-group; }
+  .tbl tbody tr { break-inside: avoid; page-break-inside: avoid; }
+  .table-h, .sec-head { break-after: avoid; page-break-after: avoid; }
+}
+</style>
+</head>

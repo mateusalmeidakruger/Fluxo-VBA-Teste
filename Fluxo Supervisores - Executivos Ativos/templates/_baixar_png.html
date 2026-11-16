@@ -1,0 +1,277 @@
+<script>
+/* ─── Botão "Baixar imagem (PNG)" — só no Comparativo (2026-11-10) ─────────
+   Põe 1 botão em cima de cada tabela (.tbl-wrap > table), ao lado do
+   "Limpar ordenação" (ou numa barra própria, quando a tabela não tem
+   ordenação). O clique monta uma cópia do quadro fora da tela — título,
+   avisos e a tabela inteira, sem rolagem lateral — e gera o PNG com o
+   html2canvas (embutido logo abaixo, pra funcionar sem internet, direto do
+   anexo do e-mail).
+
+   - Sai o que está na tela: filtros e ordenação valem; linhas escondidas
+     pelo filtro ficam de fora.
+   - No celular a tabela vira cartões; a imagem sai sempre como tabela de
+     computador (a cópia perde a classe dos cartões e o html2canvas desenha
+     numa janela larga, então as regras de celular não entram).
+   - Tabela longa sai em partes de até LIMITE_LINHAS linhas, cada uma com o
+     cabeçalho; a linha de Total vai na última.
+
+   Sem tag de estilo literal neste arquivo, de propósito: o
+   render_interativo pega o CSS do boletim com uma regex gulosa (da 1ª
+   abertura até o último fechamento da tag), e uma tag aqui depois da
+   principal entraria junto. O CSS do botão vai por JS. */
+(function(){
+  var LIMITE_LINHAS = 60;
+  var JANELA = 2400;          // largura da janela onde o html2canvas desenha
+  var AREA_MAX = 16000000;    // limite de pixels do canvas no iPhone
+  var LADO_MAX = 16000;
+  var MESES = {janeiro:1,fevereiro:2,'março':3,marco:3,abril:4,maio:5,junho:6,
+               julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12};
+
+  var css = ''
+    + '.ak-png-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 8px}'
+    + '.ak-png-btn{appearance:none;border:1px solid #CBD5E1;background:#fff;color:#0F172A;cursor:pointer;'
+    + '  font:600 12px "Inter",-apple-system,system-ui,sans-serif;padding:6px 12px;border-radius:8px;'
+    + '  display:inline-flex;align-items:center;gap:6px;white-space:nowrap}'
+    + '.ak-png-btn:hover{background:#F1F5F9}'
+    + '.ak-png-btn[disabled]{color:#94A3B8;cursor:wait;background:#F8FAFC}'
+    + '.ak-png-btn svg{width:14px;height:14px}'
+    + '.ak-png-palco{display:none;position:absolute;left:0;top:0;width:max-content;padding:28px 32px 32px;'
+    + '  background:#fff;z-index:-1}'
+    + '.ak-png-palco .tbl-wrap{overflow:visible !important;max-width:none !important}'
+    + '.ak-png-palco table{min-width:0}'
+    + '.ak-png-cab{font-family:"Inter",-apple-system,system-ui,sans-serif;margin:0 0 18px;padding:0 0 14px;'
+    + '  border-bottom:1px solid #E2E8F0}'
+    + '.ak-png-cab .k{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#64748B}'
+    + '.ak-png-cab .t{font-size:22px;font-weight:800;color:#0A0F1E;margin:4px 0 2px;letter-spacing:-.01em}'
+    + '.ak-png-cab .s{font-size:13px;color:#475569}'
+    + '@media print{.ak-png-bar .ak-png-btn{display:none}}';
+  var st = document.createElement('style');
+  st.appendChild(document.createTextNode(css));
+  (document.head || document.documentElement).appendChild(st);
+
+  var ICONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+    + 'stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/>'
+    + '<path d="M5 21h14"/></svg>';
+  var ROTULO = 'Baixar imagem (PNG)';
+
+  function txt(el){ return el ? (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function ehTotal(tr){ return /(^|[\s-])total([\s-]|$)/.test(tr.className); }
+  function ehDetalhe(tr){ return tr.classList.contains('row-detail'); }
+  function visivel(tr){
+    if (tr.hidden) return false;
+    return window.getComputedStyle(tr).display !== 'none';
+  }
+  function slug(s){
+    return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '');
+  }
+  function dois(n){ return (n < 10 ? '0' : '') + n; }
+
+  // "Comparativo gerado em 10 de novembro de 2026" → 10-11-2026 (senão, hoje)
+  function dataGeracao(){
+    var m = /gerado em (\d{1,2}) de ([a-zç]+) de (\d{4})/i.exec(txt(document.querySelector('.footer')));
+    if (m && MESES[m[2].toLowerCase()]) return dois(+m[1]) + '-' + dois(MESES[m[2].toLowerCase()]) + '-' + m[3];
+    var d = new Date();
+    return dois(d.getDate()) + '-' + dois(d.getMonth() + 1) + '-' + d.getFullYear();
+  }
+
+  // Aba (Geral / Por Supervisor / Por Consultor…) e filtros escolhidos nela
+  function abaEFiltros(tabela){
+    var painel = tabela.closest('.shell-panel');
+    if (!painel) return {aba: '', filtros: []};
+    var id = painel.getAttribute('data-panel');
+    var botao = document.querySelector('.shell-tab[data-tab="' + id + '"]');
+    var filtros = [];
+    document.querySelectorAll('[data-tab-filtros="' + id + '"] select').forEach(function(sel){
+      var op = sel.options[sel.selectedIndex];
+      if (!op || /^todos$/i.test(sel.value)) return;
+      var lbl = sel.closest('label');
+      var nome = lbl ? txt(lbl).replace(txt(sel), '').trim() : '';
+      filtros.push((nome ? nome + ': ' : '') + txt(op));
+    });
+    return {aba: txt(botao), filtros: filtros};
+  }
+
+  function cabecalho(tabela, parte, partes){
+    var page = tabela.closest('.page');
+    var titulo = page ? txt(page.querySelector('.banner h1')) : '';
+    if (!titulo) titulo = document.title.replace(/^Comparativo\s*·\s*/, '');
+    var mes = txt(document.querySelector('.banner .date'));
+    var af = abaEFiltros(tabela);
+    var sub = [];
+    if (af.aba) sub.push(af.aba);
+    sub = sub.concat(af.filtros);
+    if (mes) sub.push(mes);
+    sub.push('gerado em ' + dataGeracao().replace(/-/g, '/'));
+    if (partes > 1) sub.push('parte ' + parte + ' de ' + partes);
+    var div = document.createElement('div');
+    div.className = 'ak-png-cab';
+    div.innerHTML = '<div class="k">Comparativo Mensal · Almeida Kruger</div><div class="t"></div><div class="s"></div>';
+    div.querySelector('.t').textContent = titulo;
+    div.querySelector('.s').textContent = sub.join(' · ');
+    return div;
+  }
+
+  // Título do quadro e avisos que ficam logo acima da tabela
+  function contexto(wrap){
+    var itens = [];
+    for (var e = wrap.previousElementSibling; e; e = e.previousElementSibling) {
+      if (e.matches('.cmp-head, .tbl-note, .portal-note')) itens.unshift(e);
+    }
+    return itens;
+  }
+
+  // Linhas visíveis divididas em partes; Total (e afins) no fim da última
+  function partesDe(tabela){
+    var dados = [], fixas = [], atual = null;
+    Array.prototype.forEach.call(tabela.tBodies, function(tb){
+      Array.prototype.forEach.call(tb.rows, function(tr){
+        if (!visivel(tr)) return;
+        if (ehDetalhe(tr) && atual) { atual.push(tr); return; }
+        if (ehTotal(tr)) { fixas.push(tr); atual = null; return; }
+        atual = [tr];
+        dados.push(atual);
+      });
+    });
+    var partes = [];
+    for (var i = 0; i < dados.length; i += LIMITE_LINHAS) {
+      partes.push([].concat.apply([], dados.slice(i, i + LIMITE_LINHAS)));
+    }
+    if (!partes.length) partes.push([]);
+    partes[partes.length - 1] = partes[partes.length - 1].concat(fixas);
+    return partes;
+  }
+
+  function montaPalco(tabela, linhas, parte, partes){
+    var wrap = tabela.closest('.tbl-wrap');
+    var palco = document.createElement('div');
+    palco.className = 'ak-png-palco';
+    palco.id = 'ak-png-palco-' + Date.now();
+    palco.appendChild(cabecalho(tabela, parte, partes));
+    contexto(wrap).forEach(function(e){
+      var c = e.cloneNode(true);
+      c.querySelectorAll('.cmp-ajuda').forEach(function(b){ b.remove(); });
+      palco.appendChild(c);
+    });
+    var nw = wrap.cloneNode(false);
+    var nt = tabela.cloneNode(false);
+    nt.classList.remove('ak-cartoes', 'ak-c-grupos');
+    if (tabela.tHead) nt.appendChild(tabela.tHead.cloneNode(true));
+    var tb = document.createElement('tbody');
+    linhas.forEach(function(tr){
+      var c = tr.cloneNode(true);
+      c.removeAttribute('hidden');
+      c.style.removeProperty('display');
+      tb.appendChild(c);
+    });
+    nt.appendChild(tb);
+    nw.appendChild(nt);
+    palco.appendChild(nw);
+    // Mesmo pai do quadro, pra valerem os seletores do boletim (.page .tbl…)
+    wrap.parentNode.appendChild(palco);
+    return palco;
+  }
+
+  function escalaPara(palco){
+    // mede fora da tela (aproximado no celular; folga de 15%)
+    palco.style.display = 'block';
+    palco.style.position = 'fixed';
+    palco.style.left = '-100000px';
+    var w = palco.offsetWidth * 1.15, h = palco.offsetHeight * 1.15;
+    palco.style.display = '';
+    palco.style.position = '';
+    palco.style.left = '';
+    var s = Math.min(2, Math.sqrt(AREA_MAX / (w * h)), LADO_MAX / w, LADO_MAX / h);
+    return {escala: Math.max(0.5, s), altura: Math.ceil(h)};
+  }
+
+  function baixar(canvas, nome){
+    return new Promise(function(ok, falha){
+      canvas.toBlob(function(blob){
+        if (!blob) { falha(new Error('O navegador não conseguiu gerar a imagem.')); return; }
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = nome;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        ok();
+      }, 'image/png');
+    });
+  }
+
+  function espera(ms){ return new Promise(function(ok){ setTimeout(ok, ms); }); }
+
+  function gerar(tabela, botao){
+    if (typeof html2canvas !== 'function') { alert('Não foi possível carregar o gerador de imagem.'); return; }
+    var partes = partesDe(tabela);
+    var af = abaEFiltros(tabela);
+    var page = tabela.closest('.page');
+    var titular = (page ? txt(page.querySelector('.banner h1')) : '') || document.title.replace(/^Comparativo\s*·\s*/, '');
+    var base = 'Comparativo_' + slug(titular) + (af.aba ? '_' + slug(af.aba) : '') + '_' + dataGeracao();
+    botao.disabled = true;
+    var i = 0;
+    function proxima(){
+      if (i >= partes.length) return Promise.resolve();
+      var n = i + 1;
+      botao.lastChild.textContent = partes.length > 1 ? 'Gerando ' + n + ' de ' + partes.length + '…' : 'Gerando…';
+      var palco = montaPalco(tabela, partes[i], n, partes.length);
+      var med = escalaPara(palco);
+      return html2canvas(palco, {
+        scale: med.escala, backgroundColor: '#ffffff', logging: false,
+        windowWidth: JANELA, windowHeight: Math.max(1200, med.altura + 200),
+        scrollX: 0, scrollY: 0,
+        onclone: function(doc){
+          var p = doc.getElementById(palco.id);
+          p.style.display = 'block';
+          for (var e = p.parentElement; e && e !== doc.documentElement; e = e.parentElement) {
+            e.removeAttribute('hidden');
+            if (doc.defaultView.getComputedStyle(e).display === 'none') e.style.display = 'block';
+          }
+        }
+      }).then(function(canvas){
+        palco.remove();
+        var nome = base + (partes.length > 1 ? '_parte' + n + 'de' + partes.length : '') + '.png';
+        return baixar(canvas, nome);
+      }, function(err){ palco.remove(); throw err; }).then(function(){
+        i++;
+        return i < partes.length ? espera(600).then(proxima) : null;
+      });
+    }
+    proxima().catch(function(err){
+      alert('Não foi possível gerar a imagem: ' + (err && err.message ? err.message : err));
+    }).then(function(){
+      botao.disabled = false;
+      botao.lastChild.textContent = ROTULO;
+    });
+  }
+
+  function preparar(tabela){
+    var wrap = tabela.parentNode;
+    if (!wrap || wrap.__akPng) return;
+    wrap.__akPng = true;
+    var bar = wrap.previousElementSibling;
+    if (!bar || !bar.classList.contains('ak-ordem-bar')) {
+      bar = document.createElement('div');
+      bar.className = 'ak-png-bar';
+      wrap.parentNode.insertBefore(bar, wrap);
+    }
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ak-png-btn';
+    b.innerHTML = ICONE + '<span></span>';
+    b.lastChild.textContent = ROTULO;
+    b.title = 'Baixa a tabela inteira em imagem PNG, do jeito que está filtrada e ordenada';
+    b.addEventListener('click', function(){ gerar(tabela, b); });
+    bar.appendChild(b);
+  }
+
+  function iniciar(){
+    document.querySelectorAll('.tbl-wrap > table').forEach(preparar);
+  }
+  // depois da ordenação e dos cartões (que registram o DOMContentLoaded antes)
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+})();
+</script>
+<script>{% include 'vendor/html2canvas.min.js' %}</script>

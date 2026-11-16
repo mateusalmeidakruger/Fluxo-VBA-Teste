@@ -343,3 +343,12 @@ que volta aquela tabela pra ordem padrão.
 - Produção mantém a ordenação própria (`th.sortable`, padrão Data Indicação ↓),
   agora também por CNPJ (`data-sort-cnpj`), com o botão renomeado pra
   "Limpar ordenação".
+
+## Executivos ativos por supervisor/coordenador (2026-11-16, cópia "Executivos Ativos")
+
+- **Régua** (`calculo.executivos_ativos`): cargo CONSULTOR, sem `DataDesligamento` e sem `Situacao` (férias, afastamento, gestante). Conta por matrícula e não inclui o próprio supervisor (Lista C). `calculo.executivos_em_ferias` só serve para o Pontos explicar a diferença.
+- **Comparativo** (Coordenador/Empresa): "N executivos ativos" sob o nome de cada linha (`data-ativos`) e no Total (`[data-card="ativos"]`, recalculado pelo filtro do dashboard via `somarAtributosDeLinhas`). Anotado depois da tabela por `calculo_resumo._anota_ativos`, pelo nome da linha; `totais_comparativa` soma `ativos` quando todas as linhas trazem.
+- **Pontos**: o subtítulo "N consultores ativos" (ativo+férias) virou "N executivos ativos · M em férias" (as faixas continuam contando férias); também no rótulo do Total (inclusive no nível Supervisor).
+- **Produção**: faixa `.ativos-strip` abaixo do banner — total do titular + 1 chip por supervisor (Coordenador) ou por coordenador (Empresa Presencial) — `render_producao.build_ativos_html`.
+- O card do banner do Comparativo agora usa a mesma régua ("N executivos ativos", chave `executivos_ativos` de `_monta_resultado_resumo`), batendo com o Total da tabela. `equipe.ativos` de `kpis_time` (que inclui o supervisor) segue igual para os outros usos (modelo Completo).
+- Simulação sem envio: `python dev/simular_ativos.py` (config_local.py desta cópia tem senha inválida de propósito).

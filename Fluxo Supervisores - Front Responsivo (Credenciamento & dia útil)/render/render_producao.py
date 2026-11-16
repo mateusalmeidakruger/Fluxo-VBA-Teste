@@ -5,6 +5,7 @@ coluna própria (depois de CNPJ); telefone e e-mail ficam num detalhamento
 expansível pra não poluir a tabela. Sempre HTML, nunca PDF."""
 import os
 from datetime import datetime
+from html import escape
 from jinja2 import Environment, FileSystemLoader
 
 import pandas as pd
@@ -240,6 +241,26 @@ def _monta_select_coordenador_html(coordenadores):
     return f'<option value="Todos" selected>Todos</option>{opcoes}'
 
 
+def build_ativos_html(kpi):
+    """Faixa "Executivos ativos" logo abaixo do banner: total do titular e,
+    no Coordenador/Empresa, 1 chip por supervisor (ou por coordenador, na
+    Empresa Presencial). Régua do cadastro (calculo.executivos_ativos): sem
+    desligamento e sem férias/afastamento/gestante — por isso pode ser menor
+    que o "executivo(s)" do texto do banner, que conta quem está de férias."""
+    if 'ativos' not in kpi:
+        return ''
+    grupos = kpi.get('ativos_por_grupo') or []
+    chips = ''.join(
+        f'<span class="chip"><span class="nm">{escape(str(nome))}</span><b>{fmt_int(n)}</b></span>'
+        for nome, n in grupos)
+    chips_html = f'<div class="ativos-chips" aria-label="Por {kpi.get("ativos_grupo_label", "Supervisor").lower()}">{chips}</div>' if chips else ''
+    return (f'<section class="ativos-strip">'
+            f'<div class="ativos-tot"><span class="lbl">Executivos ativos</span><b>{fmt_int(kpi["ativos"])}</b></div>'
+            f'{chips_html}'
+            f'<div class="ativos-nota">Cadastro de hoje: não conta desligados nem quem está de férias, afastado ou de licença.</div>'
+            f'</section>')
+
+
 def render_html_producao(kpi, ano, mes, data_ultimo_snapshot=None):
     env = Environment(loader=FileSystemLoader(TEMPLATES_DIR))
     template = env.get_template('boletim_producao_template.html')
@@ -290,6 +311,7 @@ def render_html_producao(kpi, ano, mes, data_ultimo_snapshot=None):
         'titular_resto_nome': titular_resto_nome,
         'nome_arquivo_base': nome_arquivo_base,
         'epigraph': epigraph,
+        'ativos_html': build_ativos_html(kpi),
         'resumo': resumo,
         'select_executivo_html': _monta_select_executivo_html(kpi['executivos']),
         'select_status_real_html': _monta_select_status_real_html(kpi['status_presentes']),

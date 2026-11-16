@@ -15,7 +15,7 @@
         <div class="meta-row">
           <span>{{ papel_label }} {{ projeto }}</span>
           {% if mostrar_upline %}<span>Coordenação {{ coordenador }}</span>{% endif %}
-          <span>{{ equipe.ativos }} consultores ativos</span>
+          <span>{{ executivos_ativos }} executivo{{ '' if executivos_ativos == 1 else 's' }} ativo{{ '' if executivos_ativos == 1 else 's' }}</span>
           {% if mostrar_dias %}<span>{{ dias_trab }} de {{ dias_proj }} dias úteis</span>{% endif %}
         </div>
       </div>

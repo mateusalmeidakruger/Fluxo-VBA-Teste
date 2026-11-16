@@ -133,20 +133,30 @@ def _cells_cred_html(r):
               {_proj_html(r, 'cred')}'''
 
 
+def _ativos_html(n):
+    """Subtítulo "N executivos ativos" da linha agregada (supervisor/
+    coordenador) — ver calculo.executivos_ativos."""
+    return f'<span class="st exec-ativos">{fmt_int(n)} executivo{"" if n == 1 else "s"} ativo{"" if n == 1 else "s"}</span>'
+
+
 def build_rows_comparativa_html(linhas):
     if not linhas:
         return ''
     partes = []
     for r in linhas:
         cls = status_class(r['status'])
+        # data-ativos entra na soma do Total do dashboard (dashboard_shell.html,
+        # somarAtributosDeLinhas) junto com os outros data-*
+        attr_ativos = f' data-ativos="{r["ativos"]}"' if 'ativos' in r else ''
+        sub_ativos = _ativos_html(r['ativos']) if 'ativos' in r else ''
         partes.append(f'''
-            <tr {_attrs_totais(r)}>
+            <tr {_attrs_totais(r)}{attr_ativos}>
               <td class="l">
                 <div class="nm">
                   <div class="av {cls}">{r['ini']}</div>
                   <div class="nm-i">
                     <span class="n">{r['nome']}</span>
-                    <span class="st {cls}">{r['status']}</span>
+                    <span class="st {cls}">{r['status']}</span>{sub_ativos}
                   </div>
                 </div>
               </td>
@@ -200,9 +210,13 @@ def build_row_totais_html(totais):
     recalcula no load da página, então a 1ª renderização já bate."""
     if not totais:
         return ''
+    # executivos ativos: [data-card="ativos"] é recalculado pelo filtro do
+    # dashboard a partir do data-ativos das linhas visíveis
+    sub_ativos = (f'<span class="exec-ativos-total"><span data-card="ativos">{fmt_int(totais["ativos"])}</span>'
+                  f' executivos ativos</span>') if 'ativos' in totais else ''
     return f'''
             <tr class="tr-total linha-total-dash">
-              <td class="l"><span class="total-lbl">Total</span></td>
+              <td class="l"><span class="total-lbl">Total</span>{sub_ativos}</td>
               <td><span class="mid num dim" data-card="indic-ant">{fmt_int(totais['indic_anterior'])}</span></td>
               <td><span class="mid num" data-card="indic-atual">{fmt_int(totais['indic_atual'])}</span></td>
               <td>{_variacao_html_card(totais['indic_variacao'], 'indic', totais.get('indic_diff'))}</td>

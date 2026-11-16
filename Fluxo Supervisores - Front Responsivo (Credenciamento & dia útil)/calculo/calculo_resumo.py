@@ -12,7 +12,7 @@ import pandas as pd
 
 from .calculo import (
     kpis_time, monta_equipe_supervisor, SUBST_CRED_TODOS, status_pessoa, _iniciais, corrige_fve,
-    determina_projeto, conta_dias_uteis_ate, enesimo_dia_util,
+    determina_projeto, conta_dias_uteis_ate, enesimo_dia_util, executivos_ativos,
 )
 
 ORDEM_FVE = ('aberta', 'banco', 'ak', 'web', 'negada')
@@ -448,9 +448,13 @@ def totais_comparativa(linhas):
     # basta a 1ª linha marcada.
     marca = next(({k: r[k] for k in ('cred_indisponivel', 'cred_mes_ref', 'cred_data_max')}
                   for r in linhas if r.get('cred_indisponivel')), {})
+    # executivos ativos (ver _anota_ativos): só nas tabelas agregadas, em
+    # que cada linha é um time — em tabela de consultor a chave não existe.
+    ativos = {'ativos': soma('ativos')} if linhas and all('ativos' in r for r in linhas) else {}
     return {
         **marca,
         **projecao,
+        **ativos,
         'indic_atual': indic_atual, 'indic_anterior': indic_anterior,
         'indic_variacao': _variacao(indic_atual, indic_anterior),
         'indic_diff': indic_atual - indic_anterior,
@@ -517,11 +521,15 @@ def _kpis_resumo_core(equipe_total, prod, usr, fve_ak, fve_jgk, ano, mes, projet
     return core, cred, chart, pct
 
 
-def _monta_resultado_resumo(titular, core, cred, chart, pct):
+def _monta_resultado_resumo(titular, core, cred, chart, pct, equipe_df=None):
     dias_uteis = core['equipe']['dias_uteis']
     return {
         'titular': titular,
         'equipe': core['equipe'],
+        # card do topo: mesma régua da tabela (calculo.executivos_ativos) —
+        # `equipe.ativos` de kpis_time contava também o próprio supervisor
+        # (decisão do usuário, 2026-11-16)
+        'executivos_ativos': executivos_ativos(equipe_df) if equipe_df is not None else core['equipe']['ativos'],
         'fve': {
             'total': core['fve']['total'],
             'media_dia': core['fve']['media_dia'],
@@ -581,6 +589,20 @@ def _com_tabela_comparativa(resultado, grupos, fve_ak, fve_jgk, prod, ano, mes, 
     return resultado
 
 
+def _anota_ativos(resultado, ativos_por_nome):
+    """Grava em cada linha da tabela agregada (1 linha = 1 supervisor ou
+    coordenador) quantos executivos ativos o time tem (ver
+    calculo.executivos_ativos) e soma no Total. Feito depois de montar a
+    tabela, pelo nome da linha, pra não mexer na tupla de `grupos` que
+    `monta_tabela_comparativa` também recebe de interface.py."""
+    tabela = resultado.get('tabela_comparativa') or []
+    for r in tabela:
+        r['ativos'] = ativos_por_nome.get(r['nome'], 0)
+    if resultado.get('tabela_totais') is not None:
+        resultado['tabela_totais']['ativos'] = sum(r['ativos'] for r in tabela)
+    return resultado
+
+
 # ─── Nível 1: supervisor — mesma equipe do modelo Completo ─────────────
 def kpis_resumo_supervisor(sup_row, prod, usr, fve_ak, fve_jgk, ano, mes, usr_anterior=None):
     fve_ak, fve_jgk = corrige_fve(fve_ak, fve_jgk, prod, usr, ano, mes)
@@ -598,7 +620,7 @@ def kpis_resumo_supervisor(sup_row, prod, usr, fve_ak, fve_jgk, ano, mes, usr_an
         'dias_trab': dias_trab,
         'dias_proj': dias_proj,
     }
-    resultado = _monta_resultado_resumo(titular, core, cred, chart, pct)
+    resultado = _monta_resultado_resumo(titular, core, cred, chart, pct, equipe)
 
     # nome_atribuicao é sempre o próprio supervisor (titular do boletim) em
     # toda linha — filtra a Produção de cada consultor pelo NomeSupervisor
@@ -667,7 +689,7 @@ def kpis_resumo_coordenador(coord_row, equipes_por_sup, equipe_total, prod, usr,
         'dias_trab': dias_trab,
         'dias_proj': dias_proj,
     }
-    resultado = _monta_resultado_resumo(titular, core, cred, chart, pct)
+    resultado = _monta_resultado_resumo(titular, core, cred, chart, pct, equipe_total)
 
     # nome_atribuicao é o próprio nome de cada linha aqui (cada linha JÁ É
     # um supervisor) — filtra a Produção pelo NomeSupervisor de quando a
@@ -680,10 +702,14 @@ def kpis_resumo_coordenador(coord_row, equipes_por_sup, equipe_total, prod, usr,
               for sup_row, eq in equipes_por_sup if _linha_visivel(status_pessoa(sup_row), eq)]
     for nome_sup_orfao, eq in (grupos_sem_supervisor or []):
         grupos.append((nome_sup_orfao, '—', eq['CPF_str'].tolist(), eq['Matricula'].tolist(), nome_sup_orfao))
+    ativos_por_nome = {sup_row['NomeUsuario']: executivos_ativos(eq) for sup_row, eq in equipes_por_sup}
+    for nome_sup_orfao, eq in (grupos_sem_supervisor or []):
+        ativos_por_nome[nome_sup_orfao] = executivos_ativos(eq)
 
-    return _com_tabela_comparativa(resultado, grupos, fve_ak, fve_jgk, prod, ano, mes,
-                                    ('Supervisor', 'Supervisores'), campo_atribuicao='NomeSupervisor',
-                                    usr_anterior=usr_anterior)
+    resultado = _com_tabela_comparativa(resultado, grupos, fve_ak, fve_jgk, prod, ano, mes,
+                                         ('Supervisor', 'Supervisores'), campo_atribuicao='NomeSupervisor',
+                                         usr_anterior=usr_anterior)
+    return _anota_ativos(resultado, ativos_por_nome)
 
 
 # ─── Nível 3: empresa — 1 bloco por projeto (Presencial/Remoto); `grupos` é
@@ -702,7 +728,7 @@ def kpis_resumo_empresa(nome_bloco, projeto, grupos, prod, usr, fve_ak, fve_jgk,
         'dias_trab': None,
         'dias_proj': None,
     }
-    resultado = _monta_resultado_resumo(titular, core, cred, chart, pct)
+    resultado = _monta_resultado_resumo(titular, core, cred, chart, pct, equipe_total)
 
     # nome_atribuicao/campo_atribuicao (ver _filtro_atribuicao) só entram no
     # Remoto (linha = supervisor, campo NomeSupervisor — testado contra a
@@ -725,5 +751,6 @@ def kpis_resumo_empresa(nome_bloco, projeto, grupos, prod, usr, fve_ak, fve_jgk,
         grupos_montados = [(nome, status, eq['CPF_str'].tolist(), eq['Matricula'].tolist(), nome)
                             for nome, status, eq in grupos_visiveis]
         campo_atribuicao = 'NomeSupervisor'
-    return _com_tabela_comparativa(resultado, grupos_montados, fve_ak, fve_jgk, prod, ano, mes, linha_label,
-                                    campo_atribuicao=campo_atribuicao, usr_anterior=usr_anterior)
+    resultado = _com_tabela_comparativa(resultado, grupos_montados, fve_ak, fve_jgk, prod, ano, mes, linha_label,
+                                         campo_atribuicao=campo_atribuicao, usr_anterior=usr_anterior)
+    return _anota_ativos(resultado, {nome: executivos_ativos(eq) for nome, _status, eq in grupos_visiveis})

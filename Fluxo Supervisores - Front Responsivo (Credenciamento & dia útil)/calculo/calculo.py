@@ -498,6 +498,34 @@ def status_pessoa(row):
     return 'ATIVO'
 
 
+def executivos_ativos(equipe):
+    """Quantos executivos (cargo CONSULTOR) da equipe estão ativos no
+    cadastro: sem `DataDesligamento` e sem `Situacao` (férias, afastamento,
+    gestante etc.) — mesma régua do card "consultores ativos" (seção 3.4 do
+    DOCUMENTACAO.md), só que sem contar o próprio supervisor (Lista C de
+    `monta_equipe_supervisor`, cargo SUPERVISOR). Conta por matrícula, pra
+    ninguém entrar duas vezes. Decisão do usuário, 2026-11-16."""
+    if equipe is None or len(equipe) == 0:
+        return 0
+    mask = equipe['DataDesligamento'].isna() & equipe['Situacao'].isna()
+    if 'Cargo' in equipe.columns:
+        mask &= equipe['Cargo'].astype(str).str.upper() == 'CONSULTOR'
+    return int(equipe.loc[mask, 'Matricula'].nunique())
+
+
+def executivos_em_ferias(equipe):
+    """Executivos (CONSULTOR, não desligados) com Situacao FÉRIAS — só pra
+    explicar, no Pontos, a diferença entre "executivos ativos" e o total de
+    linhas das faixas (que inclui férias)."""
+    if equipe is None or len(equipe) == 0:
+        return 0
+    sit = equipe['Situacao'].fillna('').astype(str).str.strip().str.upper()
+    mask = equipe['DataDesligamento'].isna() & sit.isin(['FERIAS', 'FÉRIAS'])
+    if 'Cargo' in equipe.columns:
+        mask &= equipe['Cargo'].astype(str).str.upper() == 'CONSULTOR'
+    return int(equipe.loc[mask, 'Matricula'].nunique())
+
+
 def _iniciais(nome):
     partes = nome.split()
     ini = (partes[0][0] + partes[-1][0]) if len(partes) > 1 else partes[0][:2]

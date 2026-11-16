@@ -185,6 +185,9 @@ def kpis_producao_supervisor(sup_row, prod, usr, fve_ak, fve_jgk, ano, mes, hist
         'linhas': linhas,
         'resumo': resumo,
         'snapshot_hoje': snapshot_hoje,
+        # executivos ativos no cadastro (ver calculo.executivos_ativos) —
+        # régua diferente de `executivos` acima, que inclui férias
+        'ativos': calculo.executivos_ativos(equipe),
     }
 
 
@@ -223,8 +226,13 @@ def _merge_kpis_producao(kpis_por_sup, titular):
 
     executivos = sorted(todos_exec.values(), key=lambda e: e['nome'])
     status_presentes = sorted({l['status_texto'] for l in todas_linhas})
+    ativos_por_grupo = sorted(((nome, k.get('ativos', 0)) for nome, k in kpis_por_sup),
+                              key=lambda t: (-t[1], t[0]))
 
     return {
+        'ativos': sum(n for _, n in ativos_por_grupo),
+        'ativos_por_grupo': ativos_por_grupo,
+        'ativos_grupo_label': 'Supervisor',
         'titular': titular,
         'supervisores': sorted(set(supervisores)),
         'executivos': executivos,
@@ -272,4 +280,14 @@ def kpis_producao_empresa(nome_bloco, sup_rows_com_coord, prod, usr, fve_ak, fve
     titular = {'nivel': 'empresa', 'nome': nome_bloco}
     resultado = _merge_kpis_producao(kpis, titular)
     resultado['coordenadores'] = sorted(coordenadores)
+    if coordenadores:
+        # Presencial: executivos ativos somados por coordenador (a lista vem
+        # 1 linha por supervisor, com o coordenador de cada um)
+        por_coord = {}
+        # `kpis` tem 1 item por item de sup_rows_com_coord, na mesma ordem
+        for (coord_nome, _sup_row), (_nome, kp) in zip(sup_rows_com_coord, kpis):
+            chave = coord_nome.title() if coord_nome else 'Sem coordenador'
+            por_coord[chave] = por_coord.get(chave, 0) + kp.get('ativos', 0)
+        resultado['ativos_por_grupo'] = sorted(por_coord.items(), key=lambda t: (-t[1], t[0]))
+        resultado['ativos_grupo_label'] = 'Coordenador'
     return resultado

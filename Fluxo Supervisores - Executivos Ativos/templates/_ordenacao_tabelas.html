@@ -1,0 +1,364 @@
+<style>
+/* ─── Ordenação por coluna (ver o <script> logo abaixo) — só entra nos
+   dashboards HTML (dashboard_shell/interativo_shell/Produção), nunca nos
+   PDFs, que não têm onde clicar. ─── */
+th.ak-ord{cursor:pointer;user-select:none;-webkit-user-select:none;white-space:normal}
+th.ak-ord:hover{filter:brightness(1.15)}
+th.ak-ord:focus-visible{outline:2px solid #F59E0B;outline-offset:-2px}
+th.ak-ord .ak-seta{display:inline-block;margin-left:4px;font-size:9px;line-height:1;opacity:0;
+  vertical-align:middle;transition:opacity .12s}
+th.ak-ord:hover .ak-seta{opacity:.45}
+th.ak-ord.ak-ativa .ak-seta{opacity:1;color:#F59E0B;font-size:10px}
+.ak-ordem-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 8px;
+  font:500 12px 'Inter',-apple-system,system-ui,sans-serif;color:#64748B}
+.ak-ordem-info b{color:#0F172A;font-weight:600}
+.ak-ordem-info .ak-ordem-dir{color:#D97706;font-size:10px;margin-left:2px}
+.ak-limpar-tabela{appearance:none;border:1px solid #F59E0B;background:#FFFBEB;color:#B45309;
+  font:600 12px 'Inter',-apple-system,system-ui,sans-serif;padding:5px 12px;border-radius:6px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px}
+.ak-limpar-tabela:hover{background:#FEF3C7}
+.ak-limpar-tabela.ak-inativo{border-color:#E2E8F0;background:#fff;color:#94A3B8;cursor:default}
+</style>
+<script>
+/* Ordenação genérica de tabelas — clicar num cabeçalho ordena por aquela
+   coluna (2º clique inverte). Em cima de cada tabela entra uma barrinha
+   ("Ordenado por X ↓" + botão Limpar ordenação, que volta aquela tabela pra
+   ordem padrão). Funciona em qualquer <table> com <thead>/<tbody>, sem
+   precisar mexer em cada boletim:
+
+   - Cabeçalho de 2 linhas (grupo com colspan + meses embaixo, como no
+     Comparativo): só as colunas "folha" (colspan 1) ficam clicáveis, e o
+     rótulo delas vira "Grupo › Folha" pra regra de ordem padrão.
+   - Linha de total (classe com "total": tr-total, linha-total,
+     linha-total-dash) fica parada onde está — a ordenação acontece só entre
+     as linhas de dados de cada trecho entre elas.
+   - Linha de detalhe (.row-detail) acompanha a linha de cima.
+   - Tabela que já tem ordenação própria (th.sortable, Produção) ou com menos
+     de 2 linhas de dados fica de fora.
+
+   Ordem padrão: a 1ª regra de REGRAS_PADRAO que bater com alguma coluna da
+   tabela. As que já vinham ranqueadas pelo shell (Zerados/Pontos — medalha
+   por data-aberta/data-pontos-total) usam a MESMA coluna, então a ordem da
+   tela e a medalha continuam batendo. Empate desempata pela ordem em que a
+   linha veio do Python. */
+(function(){
+  var REGRAS_PADRAO = [
+    // Comparativo: Contas Abertas do mês atual (2ª coluna do grupo)
+    {grupo: /^Contas Abertas/i, posicao: 1, dir: -1},
+    {rotulo: /^Conta Aberta$/i, dir: -1},                 // Zerados
+    {rotulo: /^Pontos Total/i, dir: -1},                  // Pontos
+    {rotulo: /^Pontos de Conta/i, dir: -1},               // Gatilho
+    {rotulo: /^Dias sem Indicar$/i, dir: -1},             // Pontos · Indicações (consultor)
+    {rotulo: /^% Aten[çc][ãa]o$/i, dir: -1}               // Pontos · Indicações (equipe)
+  ];
+
+  // Colunas de "nível" (badge/status com texto) — ordem de negócio, não
+  // alfabética. Mesmos rótulos de render_gatilho.py.
+  var ORDEM_NEGOCIO = {
+    'verde': 1, 'amarelo': 2, 'vermelho': 3, 'plano de ação': 4, 'em experiência': 5,
+    'atingiu': 1, 'alcançável': 2, 'foco em conta': 3, 'foco em get': 4, 'crítico': 5, 'zerado de pontos': 6,
+    'subiu': 1, 'novo': 2, 'manteve': 3, 'caiu': 4
+  };
+
+  var tabelas = [];
+
+  function textoDe(el){
+    var partes = [];
+    (function andar(n){
+      n.childNodes.forEach(function(c){
+        if (c.nodeType === 3) partes.push(c.nodeValue);
+        else if (c.nodeType === 1) {
+          if (c.tagName === 'BR') { partes.push(' '); return; }
+          if (c.tagName === 'svg' || c.tagName === 'SVG' || c.classList.contains('ak-seta')) return;
+          // espaço entre elementos vizinhos: <span>5</span><span>100%</span>
+          // é "5 100%", não "5100%"
+          partes.push(' ');
+          andar(c);
+          partes.push(' ');
+        }
+      });
+    })(el);
+    return partes.join('').replace(/\s+/g, ' ').trim();
+  }
+
+  function numeroPtBr(txt){
+    var m = /^([+\-−]?)\s*(\d[\d.]*(?:,\d+)?)/.exec(txt);
+    if (!m) return null;
+    var v = parseFloat(m[2].replace(/\./g, '').replace(',', '.'));
+    if (isNaN(v)) return null;
+    return m[1] && m[1] !== '+' ? -v : v;
+  }
+
+  // {k: 'num'|'txt', v} ou null (célula vazia/"—", sempre vai pro fim)
+  function valorCelula(td){
+    if (!td) return null;
+    var explicito = td.getAttribute('data-ordem');
+    if (explicito !== null) {
+      var ne = parseFloat(explicito);
+      return isNaN(ne) ? {k: 'txt', v: explicito} : {k: 'num', v: ne};
+    }
+    var nome = td.querySelector('.nm .n');
+    if (nome) return {k: 'txt', v: textoDe(nome)};
+    var variacao = td.querySelector('.var');
+    if (variacao) {
+      var nv = numeroPtBr(textoDe(variacao));
+      if (nv === null) return null;
+      return {k: 'num', v: /(^|\s)(var-)?down(\s|$)/.test(variacao.className) ? -nv : nv};
+    }
+    var miniSeg = td.querySelector('.mini-bar .mini-seg');
+    if (miniSeg) return {k: 'num', v: parseFloat(miniSeg.style.width) || 0};
+    var evoEq = td.querySelector('.evo-eq');
+    if (evoEq) {
+      var sobe = evoEq.querySelector('.subiu'), cai = evoEq.querySelector('.caiu');
+      return {k: 'num', v: (sobe ? numeroPtBr(textoDe(sobe)) || 0 : 0) - (cai ? numeroPtBr(textoDe(cai)) || 0 : 0)};
+    }
+    var progVal = td.querySelector('.prog-top .val');
+    if (progVal) return {k: 'num', v: numeroPtBr(textoDe(progVal)) || 0};
+
+    var txt = textoDe(td);
+    if (!txt || /^[—–\-]+$/.test(txt)) return null;
+    var chaveNegocio = txt.toLowerCase();
+    if (ORDEM_NEGOCIO.hasOwnProperty(chaveNegocio)) return {k: 'num', v: ORDEM_NEGOCIO[chaveNegocio], negocio: true};
+    var d = /^(\d{2})\/(\d{2})\/(\d{2}|\d{4})\b/.exec(txt);
+    if (d) {
+      var ano = d[3].length === 2 ? 2000 + parseInt(d[3], 10) : parseInt(d[3], 10);
+      return {k: 'num', v: ano * 10000 + parseInt(d[2], 10) * 100 + parseInt(d[1], 10), data: true};
+    }
+    var n = numeroPtBr(txt);
+    if (n !== null) return {k: 'num', v: n};
+    return {k: 'txt', v: txt};
+  }
+
+  // Mapa coluna → <th> folha, respeitando rowspan/colspan do <thead>.
+  function mapearCabecalho(thead){
+    var grade = [], folhas = [];
+    Array.from(thead.rows).forEach(function(tr, r){
+      grade[r] = grade[r] || [];
+      var c = 0;
+      Array.from(tr.cells).forEach(function(th){
+        while (grade[r][c]) c++;
+        var cs = th.colSpan || 1, rs = th.rowSpan || 1;
+        for (var i = 0; i < rs; i++) {
+          grade[r + i] = grade[r + i] || [];
+          for (var j = 0; j < cs; j++) grade[r + i][c + j] = th;
+        }
+        if (cs === 1) folhas.push({th: th, col: c});
+        c += cs;
+      });
+    });
+    folhas.sort(function(a, b){ return a.col - b.col; });
+    var vistosPorGrupo = new Map();
+    folhas.forEach(function(f){
+      var grupo = null;
+      for (var r = 0; r < grade.length; r++) {
+        var g = grade[r][f.col];
+        if (g && g !== f.th && (g.colSpan || 1) > 1) { grupo = g; break; }
+      }
+      f.grupo = grupo ? textoDe(grupo) : null;
+      // posição da folha dentro do grupo (0 = 1ª coluna embaixo dele)
+      f.posicao = grupo ? (vistosPorGrupo.get(grupo) || 0) : 0;
+      if (grupo) vistosPorGrupo.set(grupo, f.posicao + 1);
+      f.rotulo = textoDe(f.th);
+    });
+    return folhas;
+  }
+
+  function celulaNaColuna(tr, col){
+    var c = 0;
+    for (var i = 0; i < tr.cells.length; i++) {
+      var td = tr.cells[i];
+      var cs = td.colSpan || 1;
+      if (col >= c && col < c + cs) return cs === 1 ? td : null;
+      c += cs;
+    }
+    return null;
+  }
+
+  function ehFixa(tr){ return /(^|[\s-])total([\s-]|$)/.test(tr.className); }
+  function ehDetalhe(tr){ return tr.classList.contains('row-detail'); }
+
+  function preparar(tabela){
+    if (tabela.__akOrd) return tabela.__akOrd;
+    var thead = tabela.tHead, tbody = tabela.tBodies[0];
+    if (!thead || !tbody || thead.querySelector('th.sortable')) return null;
+    var linhas = Array.from(tbody.rows);
+    var nDados = linhas.filter(function(tr){ return !ehFixa(tr) && !ehDetalhe(tr); }).length;
+    if (nDados < 2) return null;
+    linhas.forEach(function(tr, i){ tr.__akIdx = i; });
+
+    var folhas = mapearCabecalho(thead);
+    var est = {tabela: tabela, tbody: tbody, folhas: folhas, padrao: null, atual: null, cache: {}};
+    for (var r = 0; r < REGRAS_PADRAO.length && !est.padrao; r++) {
+      var regra = REGRAS_PADRAO[r];
+      for (var f = 0; f < folhas.length; f++) {
+        var fo = folhas[f];
+        var bate = regra.grupo ? (fo.grupo && regra.grupo.test(fo.grupo) && fo.posicao === regra.posicao)
+                               : regra.rotulo.test(fo.rotulo);
+        if (bate) { est.padrao = {col: fo.col, dir: regra.dir}; break; }
+      }
+    }
+
+    folhas.forEach(function(fo){
+      var th = fo.th;
+      if (!fo.rotulo) return;  // coluna sem título (ex.: botão de expandir)
+      th.classList.add('ak-ord');
+      th.setAttribute('tabindex', '0');
+      th.setAttribute('title', 'Ordenar por ' + (fo.grupo ? fo.grupo + ' › ' : '') + fo.rotulo);
+      var seta = document.createElement('span');
+      seta.className = 'ak-seta';
+      seta.textContent = '▼';
+      th.appendChild(seta);
+      fo.seta = seta;
+      var clicar = function(){
+        var dir;
+        if (est.atual && est.atual.col === fo.col) dir = -est.atual.dir;
+        else dir = direcaoInicial(est, fo.col);
+        est.atual = {col: fo.col, dir: dir};
+        ordenar(est);
+        atualizarBotoes();
+      };
+      th.addEventListener('click', clicar);
+      th.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clicar(); }
+      });
+    });
+    est.atual = est.padrao ? {col: est.padrao.col, dir: est.padrao.dir} : null;
+
+    var bar = document.createElement('div');
+    bar.className = 'ak-ordem-bar';
+    est.info = document.createElement('span');
+    est.info.className = 'ak-ordem-info';
+    est.botao = document.createElement('button');
+    est.botao.type = 'button';
+    est.botao.className = 'ak-limpar-tabela';
+    est.botao.textContent = 'Limpar ordenação';
+    est.botao.addEventListener('click', function(){ limpar(est); atualizarBotoes(); });
+    bar.appendChild(est.info);
+    bar.appendChild(est.botao);
+    var ancora = tabela.closest('.tbl-wrap') || tabela;
+    ancora.parentNode.insertBefore(bar, ancora);
+
+    tabela.__akOrd = est;
+    tabelas.push(est);
+    return est;
+  }
+
+  // 1º clique: texto e "nível" (Verde→…) começam do começo (A→Z / melhor
+  // primeiro); número e data começam do maior/mais recente.
+  function direcaoInicial(est, col){
+    var linhas = Array.from(est.tbody.rows).filter(function(tr){ return !ehFixa(tr) && !ehDetalhe(tr); });
+    for (var i = 0; i < linhas.length; i++) {
+      var v = valorCelula(celulaNaColuna(linhas[i], col));
+      if (v) return (v.k === 'txt' || v.negocio) ? 1 : -1;
+    }
+    return 1;
+  }
+
+  function comparar(a, b, dir){
+    if (a === null && b === null) return 0;
+    if (a === null) return 1;            // vazio sempre no fim, nos 2 sentidos
+    if (b === null) return -1;
+    if (a.k === 'num' && b.k === 'num') return (a.v - b.v) * dir;
+    if (a.k !== b.k) return (a.k === 'num' ? -1 : 1) * dir;
+    return a.v.localeCompare(b.v, 'pt-BR', {sensitivity: 'base', numeric: true}) * dir;
+  }
+
+  function ordenar(est){
+    var tbody = est.tbody;
+    var linhas = Array.from(tbody.rows);
+    if (est.atual) {
+      // blocos = linha de dados + detalhes logo abaixo; trechos separados
+      // por linhas fixas (total), cada trecho ordenado por conta própria.
+      var trechos = [[]], fixasDepois = [];
+      linhas.forEach(function(tr){
+        if (ehFixa(tr)) { fixasDepois[trechos.length - 1] = (fixasDepois[trechos.length - 1] || []).concat([tr]); trechos.push([]); return; }
+        var atual = trechos[trechos.length - 1];
+        if (ehDetalhe(tr) && atual.length) atual[atual.length - 1].push(tr);
+        else atual.push([tr]);
+      });
+      var col = est.atual.col, dir = est.atual.dir;
+      trechos.forEach(function(blocos, i){
+        blocos.forEach(function(b){ b.__v = valorCelula(celulaNaColuna(b[0], col)); });
+        blocos.sort(function(a, b){
+          return comparar(a.__v, b.__v, dir) || (a[0].__akIdx - b[0].__akIdx);
+        });
+        blocos.forEach(function(b){ b.forEach(function(tr){ tbody.appendChild(tr); }); });
+        (fixasDepois[i] || []).forEach(function(tr){ tbody.appendChild(tr); });
+      });
+    } else {
+      linhas.sort(function(a, b){ return a.__akIdx - b.__akIdx; })
+            .forEach(function(tr){ tbody.appendChild(tr); });
+    }
+    est.folhas.forEach(function(fo){
+      if (!fo.seta) return;
+      var ativa = est.atual && est.atual.col === fo.col;
+      fo.th.classList.toggle('ak-ativa', !!ativa);
+      fo.seta.textContent = ativa && est.atual.dir === 1 ? '▲' : '▼';
+      if (ativa) fo.th.setAttribute('aria-sort', est.atual.dir === 1 ? 'ascending' : 'descending');
+      else fo.th.removeAttribute('aria-sort');
+    });
+    if (est.info) {
+      var fo = est.atual && est.folhas.filter(function(f){ return f.col === est.atual.col; })[0];
+      est.info.innerHTML = '';
+      if (fo) {
+        est.info.appendChild(document.createTextNode('Ordenado por '));
+        var b = document.createElement('b');
+        b.textContent = (fo.grupo ? fo.grupo.replace(/\s*·.*$/, '') + ' › ' : '') + fo.rotulo;
+        est.info.appendChild(b);
+        var d = document.createElement('span');
+        d.className = 'ak-ordem-dir';
+        d.textContent = est.atual.dir === 1 ? '▲' : '▼';
+        est.info.appendChild(d);
+      }
+    }
+  }
+
+  function foraDoPadrao(est){
+    var p = est.padrao, a = est.atual;
+    if (!p && !a) return false;
+    if (!p || !a) return true;
+    return p.col !== a.col || p.dir !== a.dir;
+  }
+
+  function atualizarBotoes(){
+    tabelas.forEach(function(est){
+      var fora = foraDoPadrao(est);
+      est.botao.classList.toggle('ak-inativo', !fora);
+      est.botao.title = fora ? 'Voltar esta tabela para a ordem padrão' : 'A tabela já está na ordem padrão';
+    });
+  }
+
+  function limpar(est){
+    est.atual = est.padrao ? {col: est.padrao.col, dir: est.padrao.dir} : null;
+    ordenar(est);
+  }
+
+  function limparTudo(){
+    tabelas.forEach(limpar);
+    atualizarBotoes();
+  }
+
+  function iniciar(){
+    document.querySelectorAll('table').forEach(function(t){
+      var est = preparar(t);
+      if (est) ordenar(est);
+    });
+    atualizarBotoes();
+  }
+
+  window.AKOrdena = {
+    iniciar: iniciar,
+    limparTudo: limparTudo,
+    // Os shells reordenam as linhas sozinhos ao trocar de filtro (ranking
+    // por data-aberta etc.) — depois disso chamam aqui pra reaplicar a
+    // ordem que está valendo na tabela (a do usuário ou a padrão).
+    reaplicar: function(tabela){
+      var est = tabela && tabela.__akOrd;
+      if (est) ordenar(est);
+    },
+    reaplicarTodas: function(){ tabelas.forEach(ordenar); },
+    valorCelula: valorCelula
+  };
+  document.addEventListener('DOMContentLoaded', iniciar);
+})();
+</script>

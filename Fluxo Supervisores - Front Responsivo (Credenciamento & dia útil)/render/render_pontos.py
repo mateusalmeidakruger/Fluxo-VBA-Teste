@@ -78,6 +78,20 @@ def build_rows_pontos_fve_html(linhas):
     return ''.join(partes)
 
 
+def _sub_ativos(r):
+    """Subtítulo da linha de time: executivos ativos no cadastro (ver
+    calculo.executivos_ativos) + quem está de férias, que também entra nas
+    faixas da linha. Sem a chave `ativos` (linha montada fora de
+    kpis_pontos_*), cai no texto antigo."""
+    if 'ativos' not in r:
+        return f"{r['total']} consultores ativos"
+    n = r['ativos']
+    txt = f"{fmt_int(n)} executivo{'' if n == 1 else 's'} ativo{'' if n == 1 else 's'}"
+    if r.get('ferias'):
+        txt += f" · {fmt_int(r['ferias'])} em férias"
+    return txt
+
+
 def build_rows_pontos_fve_agregado_html(linhas):
     if not linhas:
         return ''
@@ -96,7 +110,7 @@ def build_rows_pontos_fve_agregado_html(linhas):
                   <div class="av {cls_av}">{r['ini']}</div>
                   <div class="nm-i">
                     <span class="n">{r['nome'].title()}</span>
-                    <span class="st ativos">{r['total']} consultores ativos</span>
+                    <span class="st ativos">{_sub_ativos(r)}</span>
                   </div>
                 </div>
               </td>
@@ -203,7 +217,7 @@ def build_rows_pontos_pts_agregado_html(linhas):
     partes = []
     for r in linhas:
         cls_av = status_class(r['status']) if r['status'] != '—' else ''
-        extra = {'cls_av': cls_av, 'cls_st': 'ativos', 'sub': f"{r['total']} consultores ativos"}
+        extra = {'cls_av': cls_av, 'cls_st': 'ativos', 'sub': _sub_ativos(r)}
         partes.append(_linha_pontos_html(r, extra))
     return ''.join(partes)
 
@@ -267,6 +281,8 @@ def render_html_pontos(kpi, ano, mes):
 
     if nivel == 'supervisor':
         rotulo_total = f"Total — {resumo['total']} ativos"
+        if 'ativos' in resumo:
+            rotulo_total = f"Total — {_sub_ativos(resumo)}"
         rows_fve_html = build_rows_pontos_fve_html(kpi['tabela_fve']) + _build_linha_total_fve_html(resumo, rotulo_total)
         rows_pontos_html = (build_rows_pontos_pts_html(kpi['tabela_pontos'])
                              + _build_linha_total_pontos_html(tabela_totais, rotulo_total))
@@ -277,6 +293,8 @@ def render_html_pontos(kpi, ano, mes):
             rotulo_total = 'Total dos Coordenadores'
         else:
             rotulo_total = 'Total dos Supervisores'
+        if 'ativos' in resumo:
+            rotulo_total += f" — {fmt_int(resumo['ativos'])} executivos ativos"
         rows_fve_html = (build_rows_pontos_fve_agregado_html(kpi['tabela_fve'])
                           + _build_linha_total_fve_agregado_html(resumo, rotulo_total))
         rows_pontos_html = (build_rows_pontos_pts_agregado_html(kpi['tabela_pontos'])

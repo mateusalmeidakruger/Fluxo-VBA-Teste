@@ -111,6 +111,16 @@ def _linha_time_fve(nome, status, equipe_f, fve_todos, ano_ref, mes_ref):
     }
 
 
+def _anota_ativos(linha_fve, linha_pts, eq):
+    """Executivos ativos do time (régua do cadastro, ver
+    calculo.executivos_ativos) + quantos estão de férias — as faixas e o
+    `total` da linha continuam contando ativos + férias (_equipe_ativa_pontos),
+    então o render mostra os dois números pra a conta fechar."""
+    extra = {'ativos': calculo.executivos_ativos(eq), 'ferias': calculo.executivos_em_ferias(eq)}
+    linha_fve.update(extra)
+    linha_pts.update(extra)
+
+
 def _linha_time_pontos(nome, status, matriculas, p_mes, total_ativos=None):
     linha = {'nome': nome, 'ini': calculo._iniciais(nome), 'status': status, 'total': total_ativos}
     linha.update(_pontos_grupo(matriculas, p_mes))
@@ -134,6 +144,8 @@ def _resumo_fve_agregado(tabela):
     total = sum(r['total'] for r in tabela)
     contagem = {k: sum(r[k] for r in tabela) for k in ('ok', 'leve', 'medio', 'forte')}
     return {
+        'ativos': sum(r.get('ativos', 0) for r in tabela),
+        'ferias': sum(r.get('ferias', 0) for r in tabela),
         'total': total,
         **contagem,
         'pct_forte': round(contagem['forte'] / max(total, 1) * 100),
@@ -233,7 +245,9 @@ def kpis_pontos_supervisor(sup_row, prod, usr, fve_ak, fve_jgk, ano, mes):
         },
         'ano_ref': ano,
         'mes_ref': mes,
-        'resumo': {**_resumo_fve_pessoa(tabela_fve), **pontos_bruto},
+        'resumo': {**_resumo_fve_pessoa(tabela_fve), **pontos_bruto,
+                   'ativos': calculo.executivos_ativos(equipe),
+                   'ferias': calculo.executivos_em_ferias(equipe)},
         # soma só de quem está na tabela (ativos/férias) — usada na linha de
         # Total DENTRO da tabela, pra ela bater com as linhas visíveis (o
         # resumo acima, bruto, é só pro banner/cards do topo).
@@ -265,11 +279,13 @@ def kpis_pontos_coordenador(coord_row, equipes_por_sup, equipe_total, prod, usr,
         status_sup = calculo.status_pessoa(sup_row)
         tabela_fve.append(_linha_time_fve(nome_sup, status_sup, eq_f, fve_todos, ano, mes))
         tabela_pontos.append(_linha_time_pontos(nome_sup, status_sup, eq_f['Matricula'].tolist(), p_mes, len(eq_f)))
+        _anota_ativos(tabela_fve[-1], tabela_pontos[-1], eq)
 
     for nome_sup, eq in (grupos_sem_supervisor or []):
         eq_f = _equipe_ativa_pontos(eq)
         tabela_fve.append(_linha_time_fve(nome_sup, '—', eq_f, fve_todos, ano, mes))
         tabela_pontos.append(_linha_time_pontos(nome_sup, '—', eq_f['Matricula'].tolist(), p_mes, len(eq_f)))
+        _anota_ativos(tabela_fve[-1], tabela_pontos[-1], eq)
 
     tabela_fve.sort(key=lambda r: (-r['forte'], -r['total_indicacoes'], r['nome']))
     tabela_pontos.sort(key=lambda r: (-r['pontos_total'], r['nome']))
@@ -310,6 +326,7 @@ def kpis_pontos_empresa(nome_bloco, projeto, grupos, prod, usr, fve_ak, fve_jgk,
         eq_f = _equipe_ativa_pontos(eq)
         tabela_fve.append(_linha_time_fve(nome, status, eq_f, fve_todos, ano, mes))
         tabela_pontos.append(_linha_time_pontos(nome, status, eq_f['Matricula'].tolist(), p_mes, len(eq_f)))
+        _anota_ativos(tabela_fve[-1], tabela_pontos[-1], eq)
 
     tabela_fve.sort(key=lambda r: (-r['forte'], -r['total_indicacoes'], r['nome']))
     tabela_pontos.sort(key=lambda r: (-r['pontos_total'], r['nome']))
